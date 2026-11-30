@@ -1,6 +1,6 @@
-import { state } from './state.js?v=180';
-import { showToast, escapeHtml, fmtDate, fmtTime } from './helpers.js?v=180';
-import { db } from './db.js?v=180';
+import { state } from './state.js?v=181';
+import { showToast, escapeHtml, fmtDate, fmtTime } from './helpers.js?v=181';
+import { db } from './db.js?v=181';
 
 // ── Zukauf-Liste: fremde Artikel (Dünger/Kalk/Sonstiges) über die Waage ──────
 // Erfasst wird an der Waage (Zukauf extern → Dünger). Hier: Übersicht + Export.

@@ -1,8 +1,8 @@
-import { state } from './state.js?v=180';
-import { db } from './db.js?v=180';
-import { getFeld, getUser, netto, kg2t, fmtTime, fmtDate, abfahrerIstFrei, showToast, escapeHtml, sorteBadge } from './helpers.js?v=180';
-import { hatRecht } from './rechte.js?v=180';
-import { isBioFeld } from './bio.js?v=180';
+import { state } from './state.js?v=181';
+import { db } from './db.js?v=181';
+import { getFeld, getUser, netto, kg2t, fmtTime, fmtDate, abfahrerIstFrei, showToast, escapeHtml, sorteBadge } from './helpers.js?v=181';
+import { hatRecht } from './rechte.js?v=181';
+import { isBioFeld } from './bio.js?v=181';
 
 export let dTab = 'meine';
 let _drescherMap = null;

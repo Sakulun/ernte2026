@@ -1,5 +1,5 @@
-import { SB_URL, SB_KEY } from './config.js?v=180';
-import { fahrerLabel } from './rechte.js?v=180';
+import { SB_URL, SB_KEY } from './config.js?v=181';
+import { fahrerLabel } from './rechte.js?v=181';
 
 export let sb = null;
 export function getSb() { return sb; }

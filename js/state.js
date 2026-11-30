@@ -1,5 +1,5 @@
-import { db } from './db.js?v=180';
-import { getSb, mapFuhre } from './db.js?v=180';
+import { db } from './db.js?v=181';
+import { getSb, mapFuhre } from './db.js?v=181';
 
 let appReady = false;
 
