@@ -1,11 +1,11 @@
-import { state } from './state.js?v=181';
-import { db } from './db.js?v=181';
-import { getFeld, getUser, netto, kg2t, fmtDate, fmtTime, showToast, escapeHtml, sorteBadge, abfahrerName } from './helpers.js?v=181';
-import { hatRecht, istVerwaltung } from './rechte.js?v=181';
-import { getFruchtFarbe } from './frucht.js?v=181';
-import { alleLagerOrte, lagerLabel } from './silo.js?v=181';
-import { exportFuhrenCSV, exportFuhrenExcel } from './export.js?v=181';
-import { isBioFuhre, bioBadge } from './bio.js?v=181';
+import { state } from './state.js?v=182';
+import { db } from './db.js?v=182';
+import { getFeld, getUser, netto, kg2t, fmtDate, fmtTime, showToast, escapeHtml, sorteBadge, abfahrerName } from './helpers.js?v=182';
+import { hatRecht, istVerwaltung } from './rechte.js?v=182';
+import { getFruchtFarbe } from './frucht.js?v=182';
+import { alleLagerOrte, lagerLabel } from './silo.js?v=182';
+import { exportFuhrenCSV, exportFuhrenExcel } from './export.js?v=182';
+import { isBioFuhre, bioBadge } from './bio.js?v=182';
 
 let _editOpenId = null;
 // Abfahrer-Verkaufslieferungen ein-/ausklappbar (Standard eingeklappt, damit man

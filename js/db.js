@@ -1,5 +1,5 @@
-import { SB_URL, SB_KEY } from './config.js?v=181';
-import { fahrerLabel } from './rechte.js?v=181';
+import { SB_URL, SB_KEY } from './config.js?v=182';
+import { fahrerLabel } from './rechte.js?v=182';
 
 export let sb = null;
 export function getSb() { return sb; }
@@ -152,7 +152,6 @@ export const db = {
       feuchte: f.feuchte ?? null, protein: f.protein ?? null, gluten: f.gluten ?? null,
       hl_gewicht: f.hlGewicht ?? null, oelgehalt: f.oelgehalt ?? null, fallzahl: f.fallzahl ?? null,
       kennzeichen: f.kennzeichen || null, einkaufskontrakt: f.einkaufskontrakt || null,
-      belegId: f.beleg_id || null,
       lat: f.lat ?? null, lon: f.lon ?? null,
       zeit: f.zeit
     }).select().single();

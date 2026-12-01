@@ -1,5 +1,5 @@
-import { state } from './state.js?v=181';
-import { getFeld, siloZyklusFuhren } from './helpers.js?v=181';
+import { state } from './state.js?v=182';
+import { getFeld, siloZyklusFuhren } from './helpers.js?v=182';
 
 // Fallback-Liste der Bio-Betriebe (nur relevant für Altdaten ohne pro-Feld-Bio-Flag).
 // Maßgeblich ist das bio-Feld in der felder-Tabelle (aus der Öko-Spalte der Flächenübersicht).

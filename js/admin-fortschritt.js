@@ -1,8 +1,8 @@
-import { state } from './state.js?v=181';
-import { getFeld, netto, fmtDate, fmtTime, escapeHtml, istErnteFuhre } from './helpers.js?v=181';
-import { getFruchtFarbe } from './frucht.js?v=181';
-import { getQualitaetsfelder } from './quality.js?v=181';
-import { isBioFeld, bioBadge } from './bio.js?v=181';
+import { state } from './state.js?v=182';
+import { getFeld, netto, fmtDate, fmtTime, escapeHtml, istErnteFuhre } from './helpers.js?v=182';
+import { getFruchtFarbe } from './frucht.js?v=182';
+import { getQualitaetsfelder } from './quality.js?v=182';
+import { isBioFeld, bioBadge } from './bio.js?v=182';
 
 let fortschrittExpanded = {};
 let schlagExpanded = {};
