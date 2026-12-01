@@ -1,5 +1,5 @@
-import { state } from './state.js?v=182';
-import { NAV, erlaubteTabs } from './rechte.js?v=182';
+import { state } from './state.js?v=183';
+import { NAV, erlaubteTabs } from './rechte.js?v=183';
 
 export let adminTab = 'schlaege';
 export let schlagFilter = 'alle';

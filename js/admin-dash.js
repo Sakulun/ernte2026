@@ -1,7 +1,7 @@
-import { state } from './state.js?v=182';
-import { getFeld, getUser, netto, istErnteFuhre, abfahrerName, escapeHtml } from './helpers.js?v=182';
-import { getFruchtFarbe } from './frucht.js?v=182';
-import { fahrerRankingCard } from './admin-fahrer.js?v=182';
+import { state } from './state.js?v=183';
+import { getFeld, getUser, netto, istErnteFuhre, abfahrerName, escapeHtml } from './helpers.js?v=183';
+import { getFruchtFarbe } from './frucht.js?v=183';
+import { fahrerRankingCard } from './admin-fahrer.js?v=183';
 
 export function renderAdminDash() {
   // Nur echte Ernte-Fuhren – Umlagerungen/Zukauf würden die Erntemenge verfälschen

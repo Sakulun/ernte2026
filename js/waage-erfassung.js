@@ -1,11 +1,11 @@
-import { state } from './state.js?v=182';
-import { db } from './db.js?v=182';
-import { getFeld, showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=182';
-import { hatRecht } from './rechte.js?v=182';
-import { isBioFeld } from './bio.js?v=182';
-import { getQualitaetsfelder } from './quality.js?v=182';
-import { parseGewicht } from './abfahrer.js?v=182';
-import { lieferscheinDrucken, lieferscheinArtikelName, bioPraefix, oekoZeile } from './lieferschein-druck.js?v=182';
+import { state } from './state.js?v=183';
+import { db } from './db.js?v=183';
+import { getFeld, showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=183';
+import { hatRecht } from './rechte.js?v=183';
+import { isBioFeld, isBioKontrakt } from './bio.js?v=183';
+import { getQualitaetsfelder } from './quality.js?v=183';
+import { parseGewicht } from './abfahrer.js?v=183';
+import { lieferscheinDrucken, lieferscheinArtikelName, bioPraefix, oekoZeile } from './lieferschein-druck.js?v=183';
 
 // ── Modul "Ware annehmen / Fuhre erfassen" ───────────────────────────────────
 // Zwei Modi:
@@ -964,7 +964,9 @@ function druckeWareneingangLieferschein(d) {
     : istSchlag ? state.kontakte.find(c => (c.name || '').trim().toLowerCase() === feld.betrieb.trim().toLowerCase()) || null
     : null;
   const adr = kontaktAnschrift(kontakt);
-  const istBio = !!(feld.id && isBioFeld(feld.id));
+  // Bio, wenn Lieferant/Schlag bio ist ODER der Einkaufskontrakt bio ist
+  // (ein Lieferant kann bio und konventionell liefern).
+  const istBio = !!(feld.id && isBioFeld(feld.id)) || isBioKontrakt(d.einkaufskontrakt);
   // EU-Öko-Pflichtangaben (VO (EU) 2018/848 Anh. III Nr. 2): Bio-Bezeichnung,
   // Code-Nr. der Kontrollstelle des Lieferanten, Partie.
   const zertifikate = [];
@@ -1047,7 +1049,8 @@ function zeigeBestaetigung(d) {
       ${row((d.feld.typ||'schlag')!=='schlag' ? 'Herkunft' : 'Schlag', escapeHtml(d.feld.name||'–'))}
       ${row('Fruchtart', escapeHtml(d.fruchtart||'–'))}
       ${artZeile}
-      ${istLieferant && d.einkaufskontrakt ? row('Einkaufskontrakt', escapeHtml(d.einkaufskontrakt)) : ''}
+      ${istLieferant && d.einkaufskontrakt ? row('Einkaufskontrakt', escapeHtml(d.einkaufskontrakt)
+        + (isBioKontrakt(d.einkaufskontrakt) ? ' <span style="color:var(--color-success);font-weight:700">🌿 BIO</span>' : '')) : ''}
       ${istLieferant && d.kennzeichen ? row('Kennzeichen', escapeHtml(d.kennzeichen)) : ''}
       ${d.abfName ? row('Abfahrer', escapeHtml(d.abfName)) : ''}
       ${row('Vollgewicht', d.v.toLocaleString('de-DE') + ' kg')}

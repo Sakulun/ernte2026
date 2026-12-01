@@ -1,5 +1,5 @@
-import { state } from './state.js?v=182';
-import { getFeld, siloZyklusFuhren } from './helpers.js?v=182';
+import { state } from './state.js?v=183';
+import { getFeld, siloZyklusFuhren } from './helpers.js?v=183';
 
 // Fallback-Liste der Bio-Betriebe (nur relevant für Altdaten ohne pro-Feld-Bio-Flag).
 // Maßgeblich ist das bio-Feld in der felder-Tabelle (aus der Öko-Spalte der Flächenübersicht).
@@ -18,7 +18,18 @@ export function isBioFeld(feldId) {
   return isBioBetrieb(feld.betrieb);
 }
 
+// Bio laut Einkaufskontrakt: Die Waage speichert den Kontrakt nur als Nummer
+// (fuhren.einkaufskontrakt). Ein Lieferant kann bio und konventionell liefern –
+// maßgeblich für Zukauf ist daher der Kontrakt, nicht nur das Lieferanten-Flag.
+export function isBioKontrakt(nr) {
+  const n = String(nr || '').trim();
+  if(!n) return false;
+  return state.kontrakte.some(k => (k.richtung || 'verkauf') === 'einkauf'
+    && String(k.nummer || '').trim() === n && !!k.bio);
+}
+
 export function isBioFuhre(f, _seen) {
+  if(isBioKontrakt(f.einkaufskontrakt)) return true;
   const feld = getFeld(f.feldId);
   // Umlagerungs-Fuhre trägt selbst kein Bio-Flag (die Umlagerungs-"Fläche" ist
   // neutral) → Bio-Status aus dem Quell-Lager ableiten: bio, wenn alle dort

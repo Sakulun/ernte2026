@@ -1,8 +1,8 @@
-import { state } from './state.js?v=182';
-import { getFeld, netto, fmtDate, fmtTime, escapeHtml } from './helpers.js?v=182';
-import { getFruchtFarbe } from './frucht.js?v=182';
-import { getQualitaetsfelder } from './quality.js?v=182';
-import { lagerLabel } from './silo.js?v=182';
+import { state } from './state.js?v=183';
+import { getFeld, netto, fmtDate, fmtTime, escapeHtml } from './helpers.js?v=183';
+import { getFruchtFarbe } from './frucht.js?v=183';
+import { getQualitaetsfelder } from './quality.js?v=183';
+import { lagerLabel } from './silo.js?v=183';
 
 // ── Übersicht: Vermehrungen ──────────────────────────────────────────────────
 // Alle Vermehrungssorten mit Status (geerntet/in Ernte/offen), Mengen & Ø-Qualität.
