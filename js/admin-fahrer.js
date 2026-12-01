@@ -1,9 +1,9 @@
-import { state } from './state.js?v=183';
-import { getUser, getFeld, netto, kg2t, fmtDate, fmtTime, escapeHtml } from './helpers.js?v=183';
-import { getFruchtFarbe } from './frucht.js?v=183';
-import { feuchteZuHoch } from './quality.js?v=183';
-import { fuhreKm, abladeStelle } from './geo.js?v=183';
-import { lagerLabel } from './silo.js?v=183';
+import { state } from './state.js?v=184';
+import { getUser, getFeld, netto, kg2t, fmtDate, fmtTime, escapeHtml } from './helpers.js?v=184';
+import { getFruchtFarbe } from './frucht.js?v=184';
+import { feuchteZuHoch } from './quality.js?v=184';
+import { fuhreKm, abladeStelle } from './geo.js?v=184';
+import { lagerLabel } from './silo.js?v=184';
 
 // Fahrer-Ranking: Tonnen je Produkt, Gesamtmenge und genäherte Fahrkilometer.
 // Klick auf einen Fahrer klappt seine Fuhren auf (neueste zuerst).

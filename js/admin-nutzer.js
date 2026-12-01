@@ -1,7 +1,7 @@
-import { state } from './state.js?v=183';
-import { db } from './db.js?v=183';
-import { showToast, hashPW, escapeHtml } from './helpers.js?v=183';
-import { NAV, FAHRER_ANSICHTEN, WEITERE_RECHTE, fahrerLabel } from './rechte.js?v=183';
+import { state } from './state.js?v=184';
+import { db } from './db.js?v=184';
+import { showToast, hashPW, escapeHtml } from './helpers.js?v=184';
+import { NAV, FAHRER_ANSICHTEN, WEITERE_RECHTE, fahrerLabel } from './rechte.js?v=184';
 
 let nutzerEditId = null;
 

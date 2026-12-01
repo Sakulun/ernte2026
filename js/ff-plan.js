@@ -1,8 +1,8 @@
 // Fruchtfolge: Planjahre verwalten – anlegen (Kopie eines Basisjahres),
 // löschen, auf anderem Basisjahr neu aufbauen.
-import { getSb } from './db.js?v=183';
-import { showToast, escapeHtml } from './helpers.js?v=183';
-import { ffState, ffLoadStammdaten, ffRecompute, renderFruchtfolge } from './fruchtfolge.js?v=183';
+import { getSb } from './db.js?v=184';
+import { showToast, escapeHtml } from './helpers.js?v=184';
+import { ffState, ffLoadStammdaten, ffRecompute, renderFruchtfolge } from './fruchtfolge.js?v=184';
 
 export async function renderFFPlan(el) {
   const jahre = ffState.jahre;

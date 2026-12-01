@@ -1,11 +1,11 @@
-import { state } from './state.js?v=183';
-import { getFeld, netto, escapeHtml, showToast } from './helpers.js?v=183';
-import { getFruchtFarbe, produktVon } from './frucht.js?v=183';
+import { state } from './state.js?v=184';
+import { getFeld, netto, escapeHtml, showToast } from './helpers.js?v=184';
+import { getFruchtFarbe, produktVon } from './frucht.js?v=184';
 export { produktVon };
-import { isBioFuhre } from './bio.js?v=183';
-import { getKontraktGeliefertKg, kontraktEingangFuhren } from './kontrakte.js?v=183';
-import { ensureXLSX } from './export.js?v=183';
-import { BRIEFKOPF_LOGO, FIRMA_NAME } from './config.js?v=183';
+import { isBioFuhre } from './bio.js?v=184';
+import { getKontraktGeliefertKg, kontraktEingangFuhren } from './kontrakte.js?v=184';
+import { ensureXLSX } from './export.js?v=184';
+import { BRIEFKOPF_LOGO, FIRMA_NAME } from './config.js?v=184';
 
 // ── Massenbilanz ─────────────────────────────────────────────────────────────
 // Je Produkt das Aufkommen (eigene Ernte + Zukauf von Dritten) gegen die Mengen,

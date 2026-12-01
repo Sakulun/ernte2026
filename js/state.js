@@ -1,5 +1,5 @@
-import { db } from './db.js?v=183';
-import { getSb, mapFuhre } from './db.js?v=183';
+import { db } from './db.js?v=184';
+import { getSb, mapFuhre } from './db.js?v=184';
 
 let appReady = false;
 
@@ -54,6 +54,22 @@ export const state = {
 
 let _pollTimer = null;
 let _lastFuhrenSig = '';
+let _lastUmlaufSig = '';
+
+// Umlauf (wartende Fahrzeuge zwischen 1. und 2. Wiegung) – mehrere Geräte
+// (Waage-PC, Tablets, Abfahrer) müssen dieselben Fahrzeuge sehen.
+function umlaufSignatur(liste) {
+  return (liste || []).map(u => `${u.id}:${u.status}:${u.erstgewicht ?? ''}:${u.kennzeichen ?? ''}`).join('|');
+}
+function umlaufNeuZeichnen() {
+  // Waagenansicht (Admin-Tab oder eigenständig): Liste neu, sonst nur Zähler.
+  if(window.waageLiveAktualisieren) window.waageLiveAktualisieren();
+  // Umlauf-Tab des Abfahrers (Liste offen, keine Maske) – nicht während Eingaben.
+  const akt = document.activeElement;
+  const tippt = akt && ['INPUT','SELECT','TEXTAREA'].includes(akt.tagName);
+  const erfasst = !!(window.erfassungInProgress && window.erfassungInProgress());
+  if(!tippt && !erfasst && document.getElementById('abf-umlauf') && window.renderAbfahrer) window.renderAbfahrer();
+}
 // Polling-Fallback: falls die Realtime-WebSocket-Verbindung im Betriebsnetz
 // blockiert ist oder ein Event verloren geht, holt die App regelmäßig die
 // Fuhren/Felder nach und rendert NUR bei echter Änderung neu (kein Flackern,
@@ -73,6 +89,15 @@ export function startPolling() {
       }
     } catch(e) {}
     if(typeof document !== 'undefined' && document.hidden) return;
+    // Umlauf nachziehen, falls ein Realtime-Event verloren ging – nur wenn eine
+    // Umlauf-Anzeige offen ist (wenige Zeilen, kaum Egress).
+    if(document.getElementById('waage-body') || document.getElementById('abf-umlauf')) {
+      try {
+        const um = await db.getUmlauf();
+        const s = umlaufSignatur(um);
+        if(s !== _lastUmlaufSig) { _lastUmlaufSig = s; state.umlauf = um; umlaufNeuZeichnen(); }
+      } catch(e) {}
+    }
     const active = document.activeElement;
     if(active && (active.tagName==='INPUT'||active.tagName==='SELECT'||active.tagName==='TEXTAREA')) return;
     // Angefangene Erfassung nicht durch Hintergrund-Neurender zerstören (auch ohne Fokus).
@@ -141,6 +166,7 @@ export async function loadAppData() {
     state.fremdzukauf = await db.getFremdzukauf().catch(e => { console.warn('getFremdzukauf:', e); return []; });
     state.haengerzuege = await db.getHaengerzuege().catch(e => { console.warn('getHaengerzuege:', e); return []; });
     state.umlauf = await db.getUmlauf().catch(e => { console.warn('getUmlauf:', e); return []; });
+    _lastUmlaufSig = umlaufSignatur(state.umlauf);
     const sb = getSb();
     try { const { data: wlData } = await sb.from('waage_live').select('*').eq('id',1).single(); state.waageLive = wlData || null; } catch(e) { state.waageLive = null; }
     const lnrs = state.lieferungen.map(l=>parseInt((l.nr||'').replace('L-',''))).filter(n=>!isNaN(n));
@@ -195,20 +221,8 @@ export async function loadAppData() {
         if(tbl === 'umlauf') {
           // Mehrere Waage-Geräte müssen dieselben wartenden Fahrzeuge sehen
           state.umlauf = await db.getUmlauf().catch(()=>state.umlauf);
-          // Nicht neu rendern, während jemand ein Gewicht eintippt – sonst wäre
-          // die Eingabe weg. Die Liste zieht beim nächsten Klick nach.
-          // Gilt auch ohne Feld-Fokus, sobald in der Erfassung/Zweitwiegung schon
-          // Werte stehen (Gewichte, Qualitäten): ein Live-Update eines anderen
-          // Geräts würde die Maske sonst leer neu zeichnen.
-          const akt = document.activeElement;
-          const tippt = akt && ['INPUT','SELECT','TEXTAREA'].includes(akt.tagName);
-          const erfasst = !!(window.erfassungInProgress && window.erfassungInProgress());
-          if(!tippt && !erfasst && window.adminTab === 'waage' && window.renderWaageTab) {
-            const el = document.getElementById('admintab');
-            if(el) window.renderWaageTab(el);
-          }
-          // Umlauf-Tab des Abfahrers (Liste offen, keine Maske) ebenfalls aktuell halten.
-          if(!tippt && !erfasst && document.getElementById('abf-umlauf') && window.renderAbfahrer) window.renderAbfahrer();
+          _lastUmlaufSig = umlaufSignatur(state.umlauf);
+          umlaufNeuZeichnen();
           return;
         }
         if(tbl === 'artikel') { state.artikel = await db.getArtikel().catch(()=>[]); return; }

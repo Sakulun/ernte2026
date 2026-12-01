@@ -1,10 +1,10 @@
-import { state } from './state.js?v=183';
-import { db } from './db.js?v=183';
-import { showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=183';
-import { getSiloBestand, getSiloKultur, lagerGruppen, lagerLabel, istAusgangLager } from './silo.js?v=183';
-import { parseGewicht } from './abfahrer.js?v=183';
-import { renderWaageErfassungInto } from './waage-erfassung.js?v=183';
-import { lieferscheinDaten, lieferscheinDrucken } from './lieferschein-druck.js?v=183';
+import { state } from './state.js?v=184';
+import { db } from './db.js?v=184';
+import { showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=184';
+import { getSiloBestand, getSiloKultur, lagerGruppen, lagerLabel, istAusgangLager } from './silo.js?v=184';
+import { parseGewicht } from './abfahrer.js?v=184';
+import { renderWaageErfassungInto } from './waage-erfassung.js?v=184';
+import { lieferscheinDaten, lieferscheinDrucken } from './lieferschein-druck.js?v=184';
 
 // ── Waage-Tab (Admin/Silomeister) ────────────────────────────────────────────
 // Erste Auswahl: Wareneingang oder Warenausgang.
@@ -61,11 +61,28 @@ function umschalter() {
       <span style="font-size:12px;font-weight:700;letter-spacing:.3px">${label}${b}</span>
     </button>`;
   };
-  return `<div style="display:flex;gap:8px;margin-bottom:16px">
+  return `<div id="wa-umschalter" style="display:flex;gap:8px;margin-bottom:16px">
     ${btn('eingang', '↓', 'Wareneingang', 'var(--green)', '')}
     ${btn('ausgang', '↑', 'Warenausgang', 'var(--amber)', '')}
     ${btn('umlauf', '🅿', 'Umlauf', 'var(--blue-500)', n || '')}
   </div>`;
+}
+
+// Live-Update, wenn ein anderes Gerät den Umlauf geändert hat (Realtime oder
+// Abgleich alle 15 s, siehe state.js). Die Umlauf-Liste wird komplett neu
+// gezeichnet; in Ein-/Ausgang oder einer offenen Zweitwiegung nur der Zähler
+// am Umlauf-Knopf – sonst gingen angefangene Eingaben verloren.
+export function waageLiveAktualisieren() {
+  if(!_container || !document.body.contains(_container)) return;
+  const akt = document.activeElement;
+  const tippt = akt && ['INPUT','SELECT','TEXTAREA'].includes(akt.tagName) && _container.contains(akt);
+  const maskeOffen = _offenesFahrzeug != null || _offeneEingangUmlauf != null;
+  if((_modus === 'umlauf' || _modus === null) && !maskeOffen && !tippt) {
+    renderWaageTab(_container);
+    return;
+  }
+  const u = document.getElementById('wa-umschalter');
+  if(u) u.outerHTML = umschalter();
 }
 
 // Eigenständige Ansicht für die Benutzer-Rolle "Waage" (Waagen-Terminal).

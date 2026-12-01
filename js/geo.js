@@ -1,5 +1,5 @@
-import { state } from './state.js?v=183';
-import { lagerOrtVon, naechstesLager } from './silo.js?v=183';
+import { state } from './state.js?v=184';
+import { lagerOrtVon, naechstesLager } from './silo.js?v=184';
 
 // Geo-Helfer: Schlagmittelpunkte, Abladestellen und Näherung der Fahrstrecke.
 

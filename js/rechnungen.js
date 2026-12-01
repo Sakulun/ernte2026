@@ -3,13 +3,13 @@
 // Einkaufskontrakte → Gutschriften aus erhaltener Ware (Fuhren mit Einkaufskontrakt).
 // Ablauf: Entwurf → Festschreiben (Nummer, GoBD-Sperre, PDF/A-3 + XML archiviert) → Versand.
 
-import { state } from './state.js?v=183';
-import { db } from './db.js?v=183';
-import { showToast, escapeHtml } from './helpers.js?v=183';
-import { FIRMA_NAME_RECHNUNG as FIRMA_NAME } from './config.js?v=183';
+import { state } from './state.js?v=184';
+import { db } from './db.js?v=184';
+import { showToast, escapeHtml } from './helpers.js?v=184';
+import { FIRMA_NAME_RECHNUNG as FIRMA_NAME } from './config.js?v=184';
 import { r2, r3, eur, num, datumDE, isoDatum, pos, summen, regelnAnwenden, partnerSnapshot,
          pruefeBeleg, erzeugePdf, downloadBytes, oeffneBytes, QUALI_FELDER, REGEL_ARTEN,
-         EINHEITEN, UST_SAETZE, STEUERFAELLE, steuerfallVorschlag, istSteuerfrei } from './erechnung.js?v=183';
+         EINHEITEN, UST_SAETZE, STEUERFAELLE, steuerfallVorschlag, istSteuerfrei } from './erechnung.js?v=184';
 
 let _view = 'offen';            // 'offen' | 'belege' | 'regeln'
 let _belege = [];

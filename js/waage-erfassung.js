@@ -1,11 +1,11 @@
-import { state } from './state.js?v=183';
-import { db } from './db.js?v=183';
-import { getFeld, showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=183';
-import { hatRecht } from './rechte.js?v=183';
-import { isBioFeld, isBioKontrakt } from './bio.js?v=183';
-import { getQualitaetsfelder } from './quality.js?v=183';
-import { parseGewicht } from './abfahrer.js?v=183';
-import { lieferscheinDrucken, lieferscheinArtikelName, bioPraefix, oekoZeile } from './lieferschein-druck.js?v=183';
+import { state } from './state.js?v=184';
+import { db } from './db.js?v=184';
+import { getFeld, showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=184';
+import { hatRecht } from './rechte.js?v=184';
+import { isBioFeld, isBioKontrakt } from './bio.js?v=184';
+import { getQualitaetsfelder } from './quality.js?v=184';
+import { parseGewicht } from './abfahrer.js?v=184';
+import { lieferscheinDrucken, lieferscheinArtikelName, bioPraefix, oekoZeile } from './lieferschein-druck.js?v=184';
 
 // ── Modul "Ware annehmen / Fuhre erfassen" ───────────────────────────────────
 // Zwei Modi:

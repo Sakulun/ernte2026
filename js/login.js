@@ -1,7 +1,7 @@
-import { state, loadAppData } from './state.js?v=183';
-import { db, getSb } from './db.js?v=183';
-import { hashPW, hashPWLegacy } from './helpers.js?v=183';
-import { hatRecht, ansichtenVon, istVerwaltung } from './rechte.js?v=183';
+import { state, loadAppData } from './state.js?v=184';
+import { db, getSb } from './db.js?v=184';
+import { hashPW, hashPWLegacy } from './helpers.js?v=184';
+import { hatRecht, ansichtenVon, istVerwaltung } from './rechte.js?v=184';
 
 const _loginAttempts = {};
 
