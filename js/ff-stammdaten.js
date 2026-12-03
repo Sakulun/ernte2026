@@ -1,8 +1,8 @@
 // Fruchtfolge: Stammdaten-CRUD – Kulturen, Kulturgruppen, Nutzungscode-Mapping,
 // Betriebe. Farben per Colorpicker, Anbaupausen/Selbstfolge editierbar.
-import { getSb } from './db.js?v=184';
-import { showToast, escapeHtml } from './helpers.js?v=184';
-import { ffState, ffLoadStammdaten, renderFruchtfolge } from './fruchtfolge.js?v=184';
+import { getSb } from './db.js?v=185';
+import { showToast, escapeHtml } from './helpers.js?v=185';
+import { ffState, ffLoadStammdaten, renderFruchtfolge } from './fruchtfolge.js?v=185';
 
 let bereich = 'kulturen'; // kulturen | gruppen | codes | betriebe
 

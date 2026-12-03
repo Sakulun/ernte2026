@@ -1,7 +1,7 @@
-import { state } from './state.js?v=184';
-import { escapeHtml, showToast, kontaktAnschrift } from './helpers.js?v=184';
-import { renderLieferschein } from './lieferschein.js?v=184';
-import { ZERT_NACHHALTIG, ZERT_OEKO, ZERT_GMP_REG, ZERT_GMP_ZERT } from './config.js?v=184';
+import { state } from './state.js?v=185';
+import { escapeHtml, showToast, kontaktAnschrift } from './helpers.js?v=185';
+import { renderLieferschein } from './lieferschein.js?v=185';
+import { ZERT_NACHHALTIG, ZERT_OEKO, ZERT_GMP_REG, ZERT_GMP_ZERT } from './config.js?v=185';
 
 // Kundenübliche Kurznamen auf Lieferscheinen. Intern heißen die Artikel
 // "Winterraps"/"Winterweizen"/"Wintergerste" (für Gruppierung/Kontrakte),

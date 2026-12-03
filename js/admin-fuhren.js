@@ -1,11 +1,12 @@
-import { state } from './state.js?v=184';
-import { db } from './db.js?v=184';
-import { getFeld, getUser, netto, kg2t, fmtDate, fmtTime, showToast, escapeHtml, sorteBadge, abfahrerName } from './helpers.js?v=184';
-import { hatRecht, istVerwaltung } from './rechte.js?v=184';
-import { getFruchtFarbe } from './frucht.js?v=184';
-import { alleLagerOrte, lagerLabel } from './silo.js?v=184';
-import { exportFuhrenCSV, exportFuhrenExcel } from './export.js?v=184';
-import { isBioFuhre, bioBadge } from './bio.js?v=184';
+import { state } from './state.js?v=185';
+import { db } from './db.js?v=185';
+import { getFeld, getUser, netto, kg2t, fmtDate, fmtTime, showToast, escapeHtml, sorteBadge, abfahrerName } from './helpers.js?v=185';
+import { hatRecht, istVerwaltung } from './rechte.js?v=185';
+import { getFruchtFarbe } from './frucht.js?v=185';
+import { alleLagerOrte, lagerLabel } from './silo.js?v=185';
+import { exportFuhrenCSV, exportFuhrenExcel } from './export.js?v=185';
+import { isBioFuhre, bioBadge } from './bio.js?v=185';
+import { getQualitaetsfelder, feuchteZuHoch } from './quality.js?v=185';
 
 let _editOpenId = null;
 // Abfahrer-Verkaufslieferungen ein-/ausklappbar (Standard eingeklappt, damit man
@@ -184,83 +185,52 @@ export function renderAdminFuhren() {
   const herkuenfte = [...new Set(state.fuhren.map(herkunftVonFuhre))].sort((a,b)=>a.localeCompare(b,'de'));
   const herkunftOpts = herkuenfte.map(h=>`<option value="${escapeHtml(h)}" ${h===_fFilterHerkunft?'selected':''}>${escapeHtml(h)}</option>`).join('');
 
-  const fuhreRow = (f, showEdit=true) => {
+  // Kompakte Tabellenzeile je Fuhre (Layout per CSS-Grid in index.html, .fz-*):
+  // am PC eine Zeile, unter 900 px Breite eine kleine Karte.
+  const fuhreRow = (f) => {
     const feld = getFeld(f.feldId);
     const n = netto(f);
-    const isVerified = f.verifiziert;
+    const offen = f.status === 'offen';
     const bio = isBioFuhre(f);
     const fr = getFruchtFarbe(f.fruchtart);
-    return `<div class="card" style="margin-bottom:10px;border-color:${bio?'var(--color-success)':isVerified?'var(--green)':'var(--border)'};border-left:4px solid ${bio?'var(--color-success)':fr.dot};${bio?'background:var(--color-success-wash)':''}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div style="min-width:0">
-          <div style="font-size:12px;font-weight:600;color:var(--text)">${f.nr} · ${fmtDate(f.zeit)} ${fmtTime(f.zeit)}${bio?bioBadge(true):''}</div>
-          <div style="font-size:11px;margin-top:2px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${fr.dot};flex-shrink:0"></span>
-            <span style="color:${fr.dot};font-weight:600">${f.fruchtart}</span>
-            <span style="color:var(--text3)">· ${feld.name||'?'}</span>${sorteBadge(f)}
-          </div>
-          <div style="font-size:11px;color:var(--text2)">${getUser(f.drescherId).name ? escapeHtml(getUser(f.drescherId).name) + ' → ' : ''}${escapeHtml(abfahrerName(f))}</div>
+    const kg = x => x != null ? x.toLocaleString('de-DE') : '–';
+    const fahrer = (getUser(f.drescherId).name ? escapeHtml(getUser(f.drescherId).name) + ' → ' : '') + escapeHtml(abfahrerName(f));
+    const ort = feld.typ === 'umlagerung'
+      ? `🔄 ${f.quelleLagerId ? lagerLabel(f.quelleLagerId) : '<span style="color:var(--amber)">Quelle fehlt</span>'} → ${f.siloId ? lagerLabel(f.siloId) : '<span style="color:var(--amber)">Ziel fehlt</span>'}`
+      : (f.siloId ? `🏭 ${lagerLabel(f.siloId)}` : '');
+    const standort = f.lat != null && window.standortText ? `📍 ${window.standortText(f.lat, f.lon)}` : '';
+    const sub = [fahrer, ort, standort].filter(Boolean).join(' · ');
+    const akt = offen
+      ? `<button class="fz-btn" style="background:var(--blue);border-color:var(--blue);color:#fff" onclick="adminAbschliessen(${f.id})" title="Abschließen (wiegen)">⚖</button>`
+      : f.verifiziert
+        ? `<button class="fz-btn" onclick="verifiziereFuhre(${f.id})" title="Bestätigung zurücknehmen">↺</button>`
+        : `<button class="fz-btn ok" onclick="verifiziereFuhre(${f.id})" title="Bestätigen">✓</button>`;
+    return `<div class="fz-item">
+      <div class="fz-row" style="--fz-farbe:${bio ? 'var(--color-success)' : fr.dot}">
+        <div class="fz-id"><b>${f.nr}</b>${offen ? ' <span class="badge badge-offen">OFFEN</span>' : ''}<span>${fmtDate(f.zeit)} ${fmtTime(f.zeit)}</span></div>
+        <div class="fz-herk">
+          <div class="fz-titel"><span class="fz-dot" style="background:${fr.dot}"></span><b style="color:${fr.dot}">${escapeHtml(f.fruchtart || '–')}</b>${bio ? bioBadge(true) : ''} <span style="color:var(--text3)">· ${escapeHtml(feld.name || '?')}</span>${sorteBadge(f)}</div>
+          <div class="fz-sub" title="${sub.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${sub}</div>
         </div>
-        <div style="flex-shrink:0;text-align:right">
-          <div style="font-family:var(--serif);font-size:16px;font-weight:600;color:var(--text)">${n?kg2t(n):'–'}</div>
-          <div style="font-size:10px;color:var(--text2)">netto</div>
+        <div class="fz-num" data-l="Voll">${kg(f.vollgewicht)}</div>
+        <div class="fz-num" data-l="Leer">${kg(f.leergewicht)}</div>
+        <div class="fz-num fz-netto"><b>${n ? kg2t(n) : '–'}</b></div>
+        <div class="fz-qual">${qualitaetHTML(f)}</div>
+        <div class="fz-akt">
+          <button class="fz-btn" onclick="toggleFuhreEdit(${f.id})" title="Bearbeiten">✏</button>
+          ${akt}
+          ${(f.vollgewicht != null && f.leergewicht != null) ? `<button class="fz-btn" onclick="fuhreLieferscheinDrucken(${f.id})" title="Lieferschein/Wiegeschein drucken">🖨</button>` : '<span class="fz-btn-platz"></span>'}
+          <button class="fz-btn del" onclick="deleteFuhre(${f.id})" title="Löschen">🗑</button>
         </div>
       </div>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;padding:7px 10px;background:var(--bg2);border-radius:var(--radius-xs);font-size:12px;font-variant-numeric:tabular-nums">
-        <span style="color:var(--text2)">Voll <b style="color:var(--text);font-weight:700">${f.vollgewicht!=null?f.vollgewicht.toLocaleString('de-DE'):'–'}</b></span>
-        <span style="color:var(--text2)">Leer <b style="color:var(--text);font-weight:700">${f.leergewicht!=null?f.leergewicht.toLocaleString('de-DE'):'–'}</b></span>
-        <span style="color:var(--text2)">Netto <b style="color:var(--gold);font-weight:700">${n!=null?n.toLocaleString('de-DE'):'–'}</b> kg</span>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px">
-        <div><span style="font-size:11px;color:var(--text2)">Feuchte </span><span style="font-size:14px;font-weight:600">${f.feuchte??'–'}%</span></div>
-        <div><span style="font-size:11px;color:var(--text2)">Protein </span><span style="font-size:14px;font-weight:600">${f.protein??'–'}%</span></div>
-        <div><span style="font-size:11px;color:var(--text2)">HL </span><span style="font-size:14px;font-weight:600">${f.hlGewicht??'–'}</span></div>
-        ${f.gluten!=null?`<div><span style="font-size:11px;color:var(--text2)">Gluten </span><span style="font-size:14px;font-weight:600">${f.gluten}%</span></div>`:''}
-        ${f.oelgehalt!=null?`<div><span style="font-size:11px;color:var(--text2)">Öl </span><span style="font-size:14px;font-weight:600">${f.oelgehalt}%</span></div>`:''}
-      </div>
-      ${getFeld(f.feldId).typ==='umlagerung'
-        ? `<div style="margin-top:6px;font-size:11px;color:var(--blue)">🔄 ${f.quelleLagerId?lagerLabel(f.quelleLagerId):'<span style="color:var(--amber)">Quelle fehlt</span>'} → ${f.siloId?lagerLabel(f.siloId):'<span style="color:var(--amber)">Ziel fehlt</span>'}</div>`
-        : (f.siloId?`<div style="margin-top:6px;font-size:11px;color:var(--blue)">🏭 ${lagerLabel(f.siloId)}</div>`:'')}
-      ${f.lat!=null&&window.standortText?`<div style="margin-top:4px;font-size:11px;color:var(--text2)">📍 ${window.standortText(f.lat,f.lon)}</div>`:''}
-      ${showEdit ? `<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-        ${!isVerified ? `
-          <button class="btn btn-sm btn-outline" onclick="toggleFuhreEdit(${f.id})">✏ Bearbeiten</button>
-          <button class="btn btn-sm" style="background:var(--green);color:var(--text);border:none" onclick="verifiziereFuhre(${f.id})">✓ Bestätigen</button>
-        ` : `
-          <button class="btn btn-sm btn-outline" onclick="toggleFuhreEdit(${f.id})">✏ Bearbeiten</button>
-          <button class="btn btn-sm btn-amber" onclick="verifiziereFuhre(${f.id})">↺ Öffnen</button>
-        `}
-        ${(f.vollgewicht!=null && f.leergewicht!=null) ? `<button class="btn btn-sm btn-outline" onclick="fuhreLieferscheinDrucken(${f.id})" title="Lieferschein/Wiegeschein für den Fahrer drucken">🖨 Lieferschein</button>` : ''}
-        <button class="btn btn-sm" style="background:none;border:1px solid var(--red);color:var(--red);margin-left:auto" onclick="deleteFuhre(${f.id})">🗑 Löschen</button>
-      </div>` : ''}
-      <div id="edit-form-${f.id}" style="display:none"></div>
+      <div id="edit-form-${f.id}" class="fz-edit" style="display:none"></div>
     </div>`;
   };
-
-  const offenRow = (f) => {
-    const feld = getFeld(f.feldId);
-    const _fr = getFruchtFarbe(f.fruchtart);
-    const bio = isBioFuhre(f);
-    return `<div class="card" style="margin-bottom:10px;border-color:var(--amber);border-left:4px solid ${bio?'var(--color-success)':_fr.dot}${bio?';background:var(--color-success-wash)':''}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div style="min-width:0">
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">
-            <span class="badge badge-offen">OFFEN</span>
-            <span style="font-size:12px;font-weight:600;color:var(--text)">${f.nr} · ${fmtDate(f.zeit)} ${fmtTime(f.zeit)}</span>${bio?bioBadge(true):''}
-          </div>
-          <div style="font-size:11px;color:var(--text2);margin-top:2px">${feld.name||'?'} · ${f.fruchtart}${sorteBadge(f)}</div>
-          <div style="font-size:11px;color:var(--text2)">${getUser(f.drescherId).name ? escapeHtml(getUser(f.drescherId).name) + ' → ' : ''}${escapeHtml(abfahrerName(f))}</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-        <button class="btn btn-sm btn-outline" onclick="toggleFuhreEdit(${f.id})">✏ Bearbeiten</button>
-        <button class="btn btn-sm" style="background:var(--blue);color:#fff;border:none" onclick="adminAbschliessen(${f.id})">⚖ Abschließen</button>
-        ${(f.vollgewicht!=null && f.leergewicht!=null) ? `<button class="btn btn-sm btn-outline" onclick="fuhreLieferscheinDrucken(${f.id})" title="Lieferschein/Wiegeschein für den Fahrer drucken">🖨 Lieferschein</button>` : ''}
-        <button class="btn btn-sm" style="background:none;border:1px solid var(--red);color:var(--red);margin-left:auto" onclick="deleteFuhre(${f.id})">🗑 Löschen</button>
-      </div>
-      <div id="edit-form-${f.id}" style="display:none"></div>
+  const liste = (rows) => `<div class="fz-liste">
+      <div class="fz-row fz-head"><div>Nr · Zeit</div><div>Frucht · Herkunft</div><div class="fz-num">Voll kg</div><div class="fz-num">Leer kg</div><div class="fz-num">Netto</div><div>Qualität</div><div></div></div>
+      ${rows.map(fuhreRow).join('')}
     </div>`;
-  };
+  const verifiedSichtbar = verified.slice(0, _bestaetigtLimit);
 
   document.getElementById('admintab').innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
@@ -305,9 +275,35 @@ export function renderAdminFuhren() {
       ${_lieferungenOpen ? `<div style="font-size:11px;color:var(--text3);margin:-4px 0 8px">Vom Abfahrer selbst zum Kunden gefahren – bitte Quelle (Silo) zuweisen; damit wird der Bestand ausgebucht.</div>
       ${lieferungen.map(lieferungRow).join('')}` : ''}` : ''}
     ${filterAktiv && !fertig.length && !offen.length ? '<div class="empty-state">Keine Fuhren für diesen Filter.</div>' : ''}
-    ${pending.length ? `<div class="section-label" style="color:var(--text)">⚠ Zu bestätigen (${pending.length})</div>${pending.map(f=>fuhreRow(f,true)).join('')}` : ''}
-    ${verified.length ? `<div class="section-label" style="margin-top:8px">✓ Bestätigt (${verified.length})</div>${verified.map(f=>fuhreRow(f,true)).join('')}` : ''}
-    ${offen.length ? `<div class="section-label" style="margin-top:8px;color:var(--amber)">⚠ Offene Fuhren (${offen.length})</div>${offen.map(offenRow).join('')}` : ''}`;
+    ${pending.length ? `<div class="section-label" style="color:var(--text)">⚠ Zu bestätigen (${pending.length})</div>${liste(pending)}` : ''}
+    ${offen.length ? `<div class="section-label" style="margin-top:8px;color:var(--amber)">⚠ Offene Fuhren (${offen.length})</div>${liste(offen)}` : ''}
+    ${verified.length ? `<div class="section-label" style="margin-top:8px">✓ Bestätigt (${verified.length})</div>${liste(verifiedSichtbar)}
+      ${verified.length > verifiedSichtbar.length ? `<div style="display:flex;gap:8px;justify-content:center;margin:-4px 0 14px">
+        <button class="btn btn-sm btn-outline" onclick="mehrBestaetigteFuhren(50)">Weitere 50 anzeigen</button>
+        <button class="btn btn-sm btn-outline" onclick="mehrBestaetigteFuhren(0)">Alle ${verified.length} anzeigen</button>
+        <span style="align-self:center;font-size:11px;color:var(--text2)">${verifiedSichtbar.length} von ${verified.length}</span>
+      </div>` : ''}` : ''}`;
+}
+
+// Bestätigte Fuhren seitenweise (1.400+ Zeilen auf einmal bremsen die Seite).
+let _bestaetigtLimit = 50;
+export function mehrBestaetigteFuhren(n) {
+  _bestaetigtLimit = n ? _bestaetigtLimit + n : Infinity;
+  renderAdminFuhren();
+}
+
+// Qualitätswerte als kurze Chips: gefüllte Werte immer, ein leeres Feld nur
+// bei der Feuchte (Pflicht für jede Kultur) – keine "Protein –%" bei Sonnenblumen.
+const Q_KURZ = { feuchte:['F','feuchte','%'], protein:['Prot','protein','%'], gluten:['Glu','gluten','%'], hl:['HL','hlGewicht',''], oelgehalt:['Öl','oelgehalt','%'] };
+function qualitaetHTML(f) {
+  const soll = Object.keys(getQualitaetsfelder(f.fruchtart));
+  const keys = Object.keys(Q_KURZ).filter(k => f[Q_KURZ[k][1]] != null || (k === 'feuchte' && soll.includes(k)));
+  return keys.map(k => {
+    const [lbl, prop, einh] = Q_KURZ[k];
+    const w = f[prop];
+    const warn = k === 'feuchte' && feuchteZuHoch(f);
+    return `<span class="fz-q${w == null ? ' leer' : ''}${warn ? ' warn' : ''}"${warn ? ' title="Feuchte über Grenzwert"' : ''}><i>${lbl}</i><b>${w != null ? String(w).replace('.', ',') + einh : '–'}</b></span>`;
+  }).join('');
 }
 
 export function toggleFuhreEdit(fId) {

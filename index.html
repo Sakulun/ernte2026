@@ -807,6 +807,48 @@ input::placeholder { color: var(--color-text-subtle); }
 
 /* Liniensymbole der Navigation: nur im Theme Flächenverwaltung sichtbar */
 .sidebar-icon .icon-linie { display: none; }
+
+/* Fuhren-Übersicht als kompakte Tabelle (admin-fuhren.js); unter 900 px Karte */
+.fz-liste { border: 1px solid var(--border); border-radius: var(--radius-md, 8px); background: var(--color-surface, #fff); overflow: hidden; margin-bottom: 14px; }
+.fz-row { display: grid; grid-template-columns: 112px minmax(220px, 2.4fr) 76px 76px 78px minmax(170px, 1.5fr) 136px; align-items: center; gap: 12px; padding: 5px 10px 5px 8px; border-left: 4px solid var(--fz-farbe, transparent); font-size: 12px; color: var(--text); }
+.fz-item + .fz-item { border-top: 1px solid var(--border); }
+.fz-item:hover > .fz-row { background: var(--bg2); }
+.fz-head { background: var(--bg2); font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text2); padding-top: 6px; padding-bottom: 6px; }
+.fz-id { display: flex; flex-direction: column; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.fz-id b { font-weight: 700; }
+.fz-id span:not(.badge) { color: var(--text2); font-size: 11px; }
+.fz-id .badge { align-self: flex-start; margin: 1px 0; }
+.fz-herk { min-width: 0; line-height: 1.3; }
+.fz-titel, .fz-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-sub { font-size: 11px; color: var(--text2); }
+.fz-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+.fz-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fz-netto b { font-size: 13px; font-weight: 700; }
+.fz-qual { font-variant-numeric: tabular-nums; line-height: 1.5; }
+.fz-q { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.fz-q i { font-style: normal; font-size: 10px; color: var(--text2); margin-right: 3px; }
+.fz-q b { font-weight: 600; }
+.fz-q.leer b { color: var(--text3); font-weight: 400; }
+.fz-q.warn b { color: var(--red); }
+.fz-akt { display: flex; gap: 4px; justify-content: flex-end; }
+.fz-btn, .fz-btn-platz { width: 28px; height: 26px; flex: 0 0 28px; }
+.fz-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--color-surface, #fff); color: var(--text); font-size: 13px; cursor: pointer; font-family: inherit; }
+.fz-btn:hover { border-color: var(--text2); }
+.fz-btn.ok { background: var(--green); border-color: var(--green); color: #fff; }
+.fz-btn.del { background: none; border-color: transparent; color: var(--red); }
+.fz-btn.del:hover { border-color: var(--red); }
+.fz-edit { padding: 4px 12px 12px; border-top: 1px dashed var(--border); }
+@media (max-width: 900px) {
+  .fz-head { display: none; }
+  .fz-row { grid-template-columns: repeat(3, 1fr); row-gap: 4px; padding: 8px 10px; }
+  .fz-id { grid-column: 1 / 3; grid-row: 1; flex-direction: row; gap: 6px; align-items: baseline; }
+  .fz-netto { grid-column: 3; grid-row: 1; }
+  .fz-herk, .fz-qual, .fz-akt { grid-column: 1 / -1; }
+  .fz-num[data-l] { text-align: left; }
+  .fz-num[data-l]::before { content: attr(data-l) ' '; color: var(--text2); font-size: 11px; }
+  .fz-akt { justify-content: flex-start; }
+  .fz-btn.del { margin-left: auto; }
+}
 </style>
 <!-- Aktives Theme. Diese Zeile entfernen = zurück zum bisherigen Ernte-Design (siehe themes/README.md) -->
 <link rel="stylesheet" href="themes/flaechenverwaltung.css?v=1">
@@ -845,7 +887,7 @@ input::placeholder { color: var(--color-text-subtle); }
   </div>
   <div class="content" id="main-content"></div>
 </div>
-<script type="module" src="js/app.js?v=184"></script>
+<script type="module" src="js/app.js?v=185"></script>
 <script>
   // Service Worker registrieren: lädt neue App-Versionen automatisch (kein Hard-Reload nötig).
   if ('serviceWorker' in navigator) {

@@ -1,9 +1,9 @@
-import { state } from './state.js?v=184';
-import { db } from './db.js?v=184';
-import { getFeld, netto, kg2t, fmtTime, showToast, navigiereZuSchlag, sorteBadge, escapeHtml } from './helpers.js?v=184';
-import { isBioFuhre, bioBadge } from './bio.js?v=184';
-import { getFruchtFarbe } from './frucht.js?v=184';
-import { getQualitaetsfelder } from './quality.js?v=184';
+import { state } from './state.js?v=185';
+import { db } from './db.js?v=185';
+import { getFeld, netto, kg2t, fmtTime, showToast, navigiereZuSchlag, sorteBadge, escapeHtml } from './helpers.js?v=185';
+import { isBioFuhre, bioBadge } from './bio.js?v=185';
+import { getFruchtFarbe } from './frucht.js?v=185';
+import { getQualitaetsfelder } from './quality.js?v=185';
 
 export let aTab = 'erfassen';
 export function setATab(tab) { aTab = tab; renderAbfahrer(); }

@@ -1,6 +1,6 @@
-import { state } from './state.js?v=184';
-import { db } from './db.js?v=184';
-import { showToast, escapeHtml } from './helpers.js?v=184';
+import { state } from './state.js?v=185';
+import { db } from './db.js?v=185';
+import { showToast, escapeHtml } from './helpers.js?v=185';
 
 export function renderArtikel() {
   const kategorien = ['getreide','betriebsmittel','saatgut','sonstige'];

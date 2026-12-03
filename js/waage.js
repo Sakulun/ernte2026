@@ -1,10 +1,10 @@
-import { state } from './state.js?v=184';
-import { db } from './db.js?v=184';
-import { showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=184';
-import { getSiloBestand, getSiloKultur, lagerGruppen, lagerLabel, istAusgangLager } from './silo.js?v=184';
-import { parseGewicht } from './abfahrer.js?v=184';
-import { renderWaageErfassungInto } from './waage-erfassung.js?v=184';
-import { lieferscheinDaten, lieferscheinDrucken } from './lieferschein-druck.js?v=184';
+import { state } from './state.js?v=185';
+import { db } from './db.js?v=185';
+import { showToast, escapeHtml, kg2t, kontaktAnschrift } from './helpers.js?v=185';
+import { getSiloBestand, getSiloKultur, lagerGruppen, lagerLabel, istAusgangLager } from './silo.js?v=185';
+import { parseGewicht } from './abfahrer.js?v=185';
+import { renderWaageErfassungInto } from './waage-erfassung.js?v=185';
+import { lieferscheinDaten, lieferscheinDrucken } from './lieferschein-druck.js?v=185';
 
 // ── Waage-Tab (Admin/Silomeister) ────────────────────────────────────────────
 // Erste Auswahl: Wareneingang oder Warenausgang.

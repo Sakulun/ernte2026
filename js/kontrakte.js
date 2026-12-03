@@ -1,7 +1,7 @@
-import { state } from './state.js?v=184';
-import { db } from './db.js?v=184';
-import { showToast, escapeHtml } from './helpers.js?v=184';
-import { produktVon } from './frucht.js?v=184';
+import { state } from './state.js?v=185';
+import { db } from './db.js?v=185';
+import { showToast, escapeHtml } from './helpers.js?v=185';
+import { produktVon } from './frucht.js?v=185';
 
 let _offenerKontrakt = null;
 // PDF-Import-Daten des offenen Dialogs. Werden NICHT über das onclick-Attribut
