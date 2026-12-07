@@ -1,7 +1,7 @@
-import { state } from './state.js?v=185';
-import { db } from './db.js?v=185';
-import { showToast, escapeHtml, kontaktAnschriftZeile } from './helpers.js?v=185';
-import { hatRecht } from './rechte.js?v=185';
+import { state } from './state.js?v=186';
+import { db } from './db.js?v=186';
+import { showToast, escapeHtml, kontaktAnschriftZeile } from './helpers.js?v=186';
+import { hatRecht } from './rechte.js?v=186';
 
 export function renderKontakte() {
   const typen = [['kunde','Kunden'],['lieferant','Lieferanten'],['beides','Kunden & Lieferanten']];

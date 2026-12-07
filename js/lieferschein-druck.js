@@ -1,7 +1,7 @@
-import { state } from './state.js?v=185';
-import { escapeHtml, showToast, kontaktAnschrift } from './helpers.js?v=185';
-import { renderLieferschein } from './lieferschein.js?v=185';
-import { ZERT_NACHHALTIG, ZERT_OEKO, ZERT_GMP_REG, ZERT_GMP_ZERT } from './config.js?v=185';
+import { state } from './state.js?v=186';
+import { escapeHtml, showToast, kontaktAnschrift } from './helpers.js?v=186';
+import { renderLieferschein } from './lieferschein.js?v=186';
+import { ZERT_NACHHALTIG, ZERT_OEKO, ZERT_GMP_REG, ZERT_GMP_ZERT } from './config.js?v=186';
 
 // Kundenübliche Kurznamen auf Lieferscheinen. Intern heißen die Artikel
 // "Winterraps"/"Winterweizen"/"Wintergerste" (für Gruppierung/Kontrakte),
@@ -89,6 +89,14 @@ const GERSTE_THG = [
   { label: 'Berechnung', nr: 'NUTS2-Wert DEE0 (DB (EU) 2024/2666)' },
 ];
 
+// THG-Angaben auf Weizen-Lieferscheinen, nur bei Nachhaltigkeits-Kontrakt (REDcert).
+// Quelle: DB (EU) 2024/2666, Anhang Tabelle 1 „Weizen (Körner) auf mineralischen
+// Böden“, Zeile Sachsen-Anhalt (DEE0): 235,9 kg CO2-Äq/t bezogen auf Trockensubstanz.
+const WEIZEN_THG = [
+  { label: 'THG Wert',   nr: '235,9 GCO2eq/kg TS' },
+  { label: 'Berechnung', nr: 'NUTS2-Wert DEE0 (DB (EU) 2024/2666)' },
+];
+
 export function lieferscheinDaten(w, override = {}) {
   const kontrakt = state.kontrakte.find(x => x.id === w.kontrakt_id);
   const kontakt  = kontaktZuBewegung(w);
@@ -110,9 +118,10 @@ export function lieferscheinDaten(w, override = {}) {
     const idx = zertifikate.findIndex(z => /nachhaltig|redcert/i.test(z.label));
     if(idx >= 0) zertifikate.splice(idx + 1, 0, ...RAPS_THG.map(z => ({ ...z })));
     else zertifikate.push(...RAPS_THG.map(z => ({ ...z })));
-  } else if(/gerste/i.test(artikelName)) {
+  } else if(/gerste/i.test(artikelName) || (/weizen/i.test(artikelName) && !/buchweizen/i.test(artikelName))) {
+    const thg = /gerste/i.test(artikelName) ? GERSTE_THG : WEIZEN_THG;
     const idx = zertifikate.findIndex(z => /nachhaltig|redcert/i.test(z.label));
-    if(idx >= 0) zertifikate.splice(idx + 1, 0, ...GERSTE_THG.map(z => ({ ...z })));
+    if(idx >= 0) zertifikate.splice(idx + 1, 0, ...thg.map(z => ({ ...z })));
   }
 
   return {

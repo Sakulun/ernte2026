@@ -1,9 +1,9 @@
 // Fruchtfolgemanagement – Modul-Shell, gemeinsamer Zustand und Datenzugriff.
 // Nur mit dem Recht 'fruchtfolge' (zusätzlich serverseitig via RLS ff_is_admin()).
-import { getSb } from './db.js?v=185';
-import { state } from './state.js?v=185';
-import { showToast, escapeHtml } from './helpers.js?v=185';
-import { hatRecht } from './rechte.js?v=185';
+import { getSb } from './db.js?v=186';
+import { state } from './state.js?v=186';
+import { showToast, escapeHtml } from './helpers.js?v=186';
+import { hatRecht } from './rechte.js?v=186';
 
 export const ffState = {
   loaded: false,
