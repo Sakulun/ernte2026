@@ -1,7 +1,7 @@
-import { state } from './state.js?v=187';
-import { db } from './db.js?v=187';
-import { showToast, escapeHtml, kontaktAnschriftZeile } from './helpers.js?v=187';
-import { hatRecht } from './rechte.js?v=187';
+import { state } from './state.js?v=188';
+import { db } from './db.js?v=188';
+import { showToast, escapeHtml, kontaktAnschriftZeile } from './helpers.js?v=188';
+import { hatRecht } from './rechte.js?v=188';
 
 export function renderKontakte() {
   const typen = [['kunde','Kunden'],['lieferant','Lieferanten'],['beides','Kunden & Lieferanten']];
@@ -96,6 +96,7 @@ export function kontaktNeuDialog(id) {
           <select id="kt-ustmodus">
             <option value="regel"${(k?.ust_modus||'regel')==='regel'?' selected':''}>Regelbesteuert (Satz lt. Artikel)</option>
             <option value="pauschal24"${k?.ust_modus==='pauschal24'?' selected':''}>Pauschalierer § 24 UStG (7,8 %)</option>
+            <option value="organschaft"${k?.ust_modus==='organschaft'?' selected':''}>Organschaft mit SAS GmbH (0 %, nicht steuerbar)</option>
           </select>
         </div>
       </div>

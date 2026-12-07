@@ -1,7 +1,7 @@
-import { state } from './state.js?v=187';
-import { db } from './db.js?v=187';
-import { showToast } from './helpers.js?v=187';
-import { isBioFeld, bioBadge } from './bio.js?v=187';
+import { state } from './state.js?v=188';
+import { db } from './db.js?v=188';
+import { showToast } from './helpers.js?v=188';
+import { isBioFeld, bioBadge } from './bio.js?v=188';
 
 let schlagFilter = 'alle';
 let schlagSearch = '';

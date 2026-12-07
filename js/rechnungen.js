@@ -3,13 +3,13 @@
 // Einkaufskontrakte → Gutschriften aus erhaltener Ware (Fuhren mit Einkaufskontrakt).
 // Ablauf: Entwurf → Festschreiben (Nummer, GoBD-Sperre, PDF/A-3 + XML archiviert) → Versand.
 
-import { state } from './state.js?v=187';
-import { db } from './db.js?v=187';
-import { showToast, escapeHtml } from './helpers.js?v=187';
-import { FIRMA_NAME_RECHNUNG as FIRMA_NAME } from './config.js?v=187';
+import { state } from './state.js?v=188';
+import { db } from './db.js?v=188';
+import { showToast, escapeHtml } from './helpers.js?v=188';
+import { FIRMA_NAME_RECHNUNG as FIRMA_NAME } from './config.js?v=188';
 import { r2, r3, eur, num, datumDE, isoDatum, pos, summen, regelnAnwenden, partnerSnapshot,
          pruefeBeleg, erzeugePdf, downloadBytes, oeffneBytes, QUALI_FELDER, REGEL_ARTEN,
-         EINHEITEN, UST_SAETZE, STEUERFAELLE, steuerfallVorschlag, istSteuerfrei } from './erechnung.js?v=187';
+         EINHEITEN, UST_SAETZE, STEUERFAELLE, steuerfallVorschlag, istSteuerfrei } from './erechnung.js?v=188';
 
 let _view = 'offen';            // 'offen' | 'belege' | 'artikel' | 'regeln'
 let _belege = [];
@@ -57,7 +57,14 @@ const artikelVon = k => state.artikel.find(a => a.id === k?.artikel_id);
 const kontaktVon = id => state.kontakte.find(c => c.id === id);
 const fruchtName = k => (artikelVon(k)?.name || k?.fruchtart_text || 'Ware').trim();
 
+// Standard-USt für neue Positionen: Organschaft 0 %, Gutschrift an Pauschalierer 7,8 %, sonst lt. Artikel.
+function ustStandard(art, kontakt, satz) {
+  if(kontakt?.ust_modus === 'organschaft') return 0;
+  if(art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24') return 7.8;
+  return satz;
+}
 function ustFuer(art, kontrakt, kontakt) {
+  if(kontakt?.ust_modus === 'organschaft') return 0;
   if(art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24') return 7.8;
   const a = artikelVon(kontrakt);
   return a?.ust_satz != null ? Number(a.ust_satz) : 7;
@@ -289,7 +296,7 @@ export function rArtikelDialog(id) {
       <div class="form-group"><label>Sortierung</label><input type="number" step="1" id="ra-sort" value="${a.sort ?? 0}"></div>
     </div>
     <div class="form-group"><label>Bemerkung (intern)</label><input type="text" id="ra-bem" value="${e(a.bemerkung || '')}"></div>
-    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Bei Gutschriften an Pauschalierer (§ 24 UStG) wird automatisch 7,8 % verwendet.</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Bei Gutschriften an Pauschalierer (§ 24 UStG) wird automatisch 7,8 % verwendet, bei Organschaft-Kontakten 0 % (nicht steuerbarer Innenumsatz).</div>
     <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn btn-primary" style="flex:1" onclick="rArtikelSpeichern(${id || 'null'})">${id ? 'Speichern' : 'Anlegen'}</button>
       ${id ? `<button class="btn btn-outline" style="color:var(--red)" onclick="rArtikelLoeschen(${id})">Löschen</button>` : ''}
@@ -455,7 +462,7 @@ export function rechnungFreiStart() {
   const kontakt = kontaktVon(kontaktId);
   _ed = { id: null, art, kontaktId, kontraktId: null, datum: isoDatum(new Date()), steuerfall: steuerfallVorschlag(kontakt),
     zahlungszielTage: kontakt?.zahlungsziel_tage ?? 14, bemerkung: '', lief: [], deaktiviert: new Set(),
-    freie: _artikel.some(a => artPasst(a, art)) ? [] : [{ bezeichnung: '', beschreibung: '', vorz: '+', menge: 1, einheit: 'C62', preis: 0, ust_satz: art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24' ? 7.8 : 19 }] };
+    freie: _artikel.some(a => artPasst(a, art)) ? [] : [{ bezeichnung: '', beschreibung: '', vorz: '+', menge: 1, einheit: 'C62', preis: 0, ust_satz: ustStandard(art, kontakt, 19) }] };
   editorRender();
 }
 
@@ -528,9 +535,13 @@ function freiePositionen() {
     bezeichnung: f.bezeichnung, beschreibung: f.beschreibung, menge: (f.vorz === '-' ? -1 : 1) * Math.abs(Number(f.menge) || 0),
     einheit: f.einheit, preis: f.preis, ust_satz: f.ust_satz }));
 }
+// Steuerfreier/nicht steuerbarer Beleg: Rechnung lt. Steuerfall, Gutschrift bei Organschaft des Lieferanten.
+function edSteuerfrei() {
+  return _ed.art === 'rechnung' ? istSteuerfrei(_ed.steuerfall) : edKontext().kontakt?.ust_modus === 'organschaft';
+}
 function edBeleg() {
   const { kontakt } = edKontext();
-  const frei = _ed.art === 'rechnung' && istSteuerfrei(_ed.steuerfall);
+  const frei = edSteuerfrei();
   const positionen = [...liefPositionen(), ...regelPositionen(), ...freiePositionen()]
     .map(p => frei ? { ...p, ust_satz: 0 } : p);
   const daten = _ed.lief.filter(l => l.gewaehlt).map(l => l.datum).sort();
@@ -555,7 +566,7 @@ function editorRender() {
   const th = (t, r) => `<th style="padding:6px;text-align:${r ? 'right' : 'left'};font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text3);white-space:nowrap">${t}</th>`;
   const ustOpts = v => UST_SAETZE.map(s => `<option value="${s}"${Number(v) === s ? ' selected' : ''}>${num(s, 0, 1)} %</option>`).join('');
 
-  const ustFrei = _ed.art === 'rechnung' && istSteuerfrei(_ed.steuerfall);
+  const ustFrei = edSteuerfrei();
   const liefRows = _ed.lief.map((l, i) => `<tr style="border-top:1px solid var(--color-border);${l.gewaehlt ? '' : 'opacity:.45'}">
       <td style="padding:5px 6px"><input type="checkbox" ${l.gewaehlt ? 'checked' : ''} onchange="edLiefToggle(${i},this.checked)" style="width:16px;height:16px"></td>
       <td style="padding:5px 6px;white-space:nowrap">${datumDE(l.datum)}</td>
@@ -591,7 +602,7 @@ function editorRender() {
       <div>
         <div style="font-family:var(--serif);font-size:20px;font-weight:700;color:var(--text)">${titel} ${_ed.id ? 'bearbeiten (Entwurf)' : 'erstellen'}</div>
         <div style="font-size:13px;color:var(--text2);margin-top:2px"><b>${e(kontakt?.name || '–')}</b>${k ? ` · Kontrakt ${e(k.nummer)} · ${e(fruchtName(k))}${k.preis_eur ? ' · ' + num(k.preis_eur, 2, 2) + ' €/t' : ''}` : ' · ohne Kontrakt'}</div>
-        <div style="font-size:11px;color:var(--text3)">${_ed.art === 'gutschrift' ? (kontakt?.ust_modus === 'pauschal24' ? 'Lieferant: Pauschalierer § 24 UStG (7,8 %)' : 'Lieferant: regelbesteuert') : ''}</div>
+        <div style="font-size:11px;color:var(--text3)">${_ed.art === 'gutschrift' ? (kontakt?.ust_modus === 'pauschal24' ? 'Lieferant: Pauschalierer § 24 UStG (7,8 %)' : kontakt?.ust_modus === 'organschaft' ? 'Organschaft: nicht steuerbarer Innenumsatz (0 % USt)' : 'Lieferant: regelbesteuert') : ''}</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <div class="form-group" style="margin:0"><label style="font-size:10px">Belegdatum</label><input type="date" value="${_ed.datum}" onchange="edFeld('datum',this.value)" style="${inpS}"></div>
@@ -705,7 +716,7 @@ export function edQuali(i, feld, val) {
 export function edRegelToggle(id, an) { if(!_ed) return; if(an) _ed.deaktiviert.delete(id); else _ed.deaktiviert.add(id); edAktualisieren(); }
 export function edFreiNeu() {
   if(!_ed) return;
-  const std = _ed.lief.find(l => l.gewaehlt)?.ust_satz ?? (_ed.art === 'gutschrift' && edKontext().kontakt?.ust_modus === 'pauschal24' ? 7.8 : 19);
+  const std = _ed.lief.find(l => l.gewaehlt)?.ust_satz ?? ustStandard(_ed.art, edKontext().kontakt, 19);
   _ed.freie.push({ bezeichnung: '', beschreibung: '', vorz: '+', menge: 1, einheit: 'C62', preis: 0, ust_satz: std });
   editorRender();
 }
@@ -716,7 +727,7 @@ export function edFreiFeld(i, feld, val) {
 }
 function artikelZeile(a) {
   const kontakt = edKontext().kontakt;
-  const ust = _ed.art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24' ? 7.8 : Number(a.ust_satz);
+  const ust = ustStandard(_ed.art, kontakt, Number(a.ust_satz));
   return { artikel_nr: a.nummer, bezeichnung: a.bezeichnung, beschreibung: '', vorz: '+', menge: 0, einheit: a.einheit, preis: Number(a.preis) || 0, ust_satz: ust };
 }
 export function edFreiArtikel(i, id) {

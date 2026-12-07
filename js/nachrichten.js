@@ -1,7 +1,7 @@
-import { state } from './state.js?v=187';
-import { sb } from './db.js?v=187';
-import { showToast } from './helpers.js?v=187';
-import { hatRecht } from './rechte.js?v=187';
+import { state } from './state.js?v=188';
+import { sb } from './db.js?v=188';
+import { showToast } from './helpers.js?v=188';
+import { hatRecht } from './rechte.js?v=188';
 
 export async function adminSendNachricht(text, empfaenger='alle') {
   try {

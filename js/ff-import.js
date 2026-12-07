@@ -1,8 +1,8 @@
 // Fruchtfolge: Import der Agrarantrags-Export-ZIPs (UI + Übernahme nach Supabase)
-import { getSb } from './db.js?v=187';
-import { showToast, escapeHtml } from './helpers.js?v=187';
-import { ffState, ffLoadStammdaten, ffRecompute, ffInvalidateJahr, renderFruchtfolge } from './fruchtfolge.js?v=187';
-import { parseAgrarantragZip } from './ff-import-parser.js?v=187';
+import { getSb } from './db.js?v=188';
+import { showToast, escapeHtml } from './helpers.js?v=188';
+import { ffState, ffLoadStammdaten, ffRecompute, ffInvalidateJahr, renderFruchtfolge } from './fruchtfolge.js?v=188';
+import { parseAgrarantragZip } from './ff-import-parser.js?v=188';
 
 // Geparste, noch nicht übernommene Pakete (Index = Anzeige-Reihenfolge)
 let pakete = [];

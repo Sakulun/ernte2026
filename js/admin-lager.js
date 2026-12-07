@@ -1,10 +1,10 @@
-import { state } from './state.js?v=187';
-import { getFeld, netto, kg2t, fmtDate, fmtTime, escapeHtml, sorteBadge } from './helpers.js?v=187';
-import { getFruchtFarbe } from './frucht.js?v=187';
-import { getSiloBioStatus, bioBadge } from './bio.js?v=187';
-import { siloZyklusFuhren } from './helpers.js?v=187';
-import { feuchteZuHoch } from './quality.js?v=187';
-import { lagerGruppen, getSiloAusgang, fuhreHerkunft } from './silo.js?v=187';
+import { state } from './state.js?v=188';
+import { getFeld, netto, kg2t, fmtDate, fmtTime, escapeHtml, sorteBadge } from './helpers.js?v=188';
+import { getFruchtFarbe } from './frucht.js?v=188';
+import { getSiloBioStatus, bioBadge } from './bio.js?v=188';
+import { siloZyklusFuhren } from './helpers.js?v=188';
+import { feuchteZuHoch } from './quality.js?v=188';
+import { lagerGruppen, getSiloAusgang, fuhreHerkunft } from './silo.js?v=188';
 
 // Lagerübersicht: alle Lagerstätten nach Orten getrennt. Je Lager zunächst nur
 // Produkt, Ø-Qualität und Herkunft (Schläge) – Klick klappt die Einzelfuhren auf.

@@ -12,18 +12,21 @@
 import { FIRMA_NAME_RECHNUNG as FIRMA_NAME, FIRMA_GF_NAME, FIRMA_REGISTER, FIRMA_STRASSE, FIRMA_PLZ,
          FIRMA_ORT, FIRMA_LAND, FIRMA_TEL, FIRMA_EMAIL, FIRMA_ANSPRECHPARTNER, FIRMA_USTID_ROH,
          FIRMA_STNR_ROH, FIRMA_IBAN_ROH, FIRMA_BIC_ROH, FIRMA_BANK_NAME, FIRMA_OEKO_KONTROLLSTELLE,
-         RECHNUNG_LOGO } from './config.js?v=187';
+         RECHNUNG_LOGO } from './config.js?v=188';
 
 // ─── Steuerfälle ───────────────────────────────────────────────────────────
 // belege.ust_modus: Rechnungen 'regel' | 'ig' (innergemeinschaftl. Lieferung) | 'ausfuhr' (Drittland);
-// Gutschriften 'regel' | 'pauschal24' (§ 24 UStG).
+// Gutschriften 'regel' | 'pauschal24' (§ 24 UStG); beide Arten zusätzlich 'organschaft'
+// (nicht steuerbarer Innenumsatz im Organkreis der SAS GmbH, 0 % USt, Kategorie O).
 export const EU_LAENDER = ['AT','BE','BG','CY','CZ','DK','EE','ES','FI','FR','GR','HR','HU','IE','IT','LT','LU','LV','MT','NL','PL','PT','RO','SE','SI','SK'];
 export const STEUERFAELLE = {
   regel:   'Inland (Umsatzsteuer lt. Artikel)',
   ig:      'Innergemeinschaftliche Lieferung (steuerfrei, EU)',
   ausfuhr: 'Ausfuhrlieferung (steuerfrei, Drittland)',
+  organschaft: 'Innenumsatz Organschaft (nicht steuerbar)',
 };
 export function steuerfallVorschlag(kontakt) {
+  if(kontakt?.ust_modus === 'organschaft') return 'organschaft';
   const land = (kontakt?.land || 'DE').toUpperCase();
   if(land === 'DE') return 'regel';
   return EU_LAENDER.includes(land) ? 'ig' : 'ausfuhr';
@@ -35,11 +38,15 @@ const LAENDER = { AT: 'Österreich', BE: 'Belgien', BG: 'Bulgarien', CH: 'Schwei
   NL: 'Niederlande', NO: 'Norwegen', PL: 'Polen', PT: 'Portugal', RO: 'Rumänien', SE: 'Schweden', SI: 'Slowenien',
   SK: 'Slowakei', UA: 'Ukraine' };
 export const landName = code => LAENDER[code] || code;
-export const istSteuerfrei = modus => modus === 'ig' || modus === 'ausfuhr';
+export const istSteuerfrei = modus => modus === 'ig' || modus === 'ausfuhr' || modus === 'organschaft';
+const ORGANSCHAFT_TEXT = 'Nicht steuerbarer Innenumsatz im Rahmen der umsatzsteuerlichen Organschaft (§ 2 Abs. 2 Nr. 2 UStG).';
 const BEFREIUNG = {
   ig:      { kat: 'K', code: 'VATEX-EU-IC', text: p => `Umsatzsteuerfrei aufgrund innergemeinschaftlicher Lieferung (§ 4 Nr. 1b i. V. m. § 6a UStG). Ihre USt-IdNr.: ${p.ust_id || ''}` },
   ausfuhr: { kat: 'G', code: 'VATEX-EU-G',  text: () => 'Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1a i. V. m. § 6 UStG).' },
+  organschaft: { kat: 'O', code: 'VATEX-EU-O', text: () => ORGANSCHAFT_TEXT },
 };
+// Befreiung eines Belegs: ig/ausfuhr nur bei Rechnungen, Organschaft bei beiden Arten.
+const befreiung = b => (b.art === 'rechnung' || b.ust_modus === 'organschaft') ? BEFREIUNG[b.ust_modus] || null : null;
 
 // ─── Zahlen & Formate ──────────────────────────────────────────────────────
 export const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -186,6 +193,7 @@ export function pruefeBeleg(b) {
     if(!EU_LAENDER.includes(p.land)) fehler.push('Innergemeinschaftliche Lieferung nur an Kunden in einem anderen EU-Land.');
     hinweise.push('Gelangensbestätigung bzw. CMR für den Nachweis der Beförderung ins EU-Ausland aufbewahren; Lieferung in der Zusammenfassenden Meldung angeben.');
   }
+  if(b.ust_modus === 'organschaft' && b.positionen?.some(x => Number(x.ust_satz) !== 0)) fehler.push('Organschaft: alle Positionen müssen 0 % USt haben.');
   if(b.art === 'rechnung' && b.ust_modus === 'ausfuhr') hinweise.push('Ausfuhrlieferung: Ausfuhrnachweis (z. B. Ausgangsvermerk ATLAS) aufbewahren.');
   if(b.art === 'rechnung' && b.ust_modus === 'regel' && p.land && p.land !== 'DE') hinweise.push('Kunde sitzt im Ausland, Steuerfall ist „Inland“ – bitte prüfen.');
   if(b.art === 'gutschrift' && p.land && p.land !== 'DE') hinweise.push('Auslandslieferant: innergemeinschaftlicher Erwerb/Reverse-Charge wird nicht automatisch behandelt – Steuersätze prüfen.');
@@ -201,7 +209,7 @@ const a4 = n => r4(n).toFixed(4).replace(/0{1,2}$/, '');
 
 function parteiXml(tag, p, opts = {}) {
   const reg = [];
-  if(p.ust_id) reg.push(`<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${x(p.ust_id)}</ram:ID></ram:SpecifiedTaxRegistration>`);
+  if(p.ust_id && !opts.ohneUstId) reg.push(`<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${x(p.ust_id)}</ram:ID></ram:SpecifiedTaxRegistration>`);
   if(p.steuernummer) reg.push(`<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${x(p.steuernummer)}</ram:ID></ram:SpecifiedTaxRegistration>`);
   const kontakt = opts.kontakt && (p.telefon || p.email)
     ? `<ram:DefinedTradeContact><ram:PersonName>${x(opts.kontakt)}</ram:PersonName>`
@@ -224,12 +232,12 @@ function parteiXml(tag, p, opts = {}) {
 
 // Steuerkategorie (UNTDID 5305): S Standard, K innergemeinschaftlich, G Ausfuhr, E befreit
 function steuerKat(b, satz) {
-  if(b.art === 'rechnung' && BEFREIUNG[b.ust_modus]) return BEFREIUNG[b.ust_modus].kat;
+  const bf = befreiung(b); if(bf) return bf.kat;
   return Number(satz) === 0 ? 'E' : 'S';
 }
 // Hinweistext zur Steuerbefreiung (PDF + XML), sonst ''
 export function befreiungsText(b) {
-  return b.art === 'rechnung' && BEFREIUNG[b.ust_modus] ? BEFREIUNG[b.ust_modus].text(b.empfaenger || {}) : '';
+  const bf = befreiung(b); return bf ? bf.text(b.empfaenger || {}) : '';
 }
 
 // ctx: { kontrakt, original (Storno-Bezug), titel }
@@ -237,7 +245,8 @@ export function erzeugeXml(b, ctx = {}) {
   const gut = b.art === 'gutschrift';
   const firma = firmaPartei();
   const partner = b.empfaenger || {};
-  const bef = !gut ? BEFREIUNG[b.ust_modus] : null;
+  const bef = befreiung(b);
+  const ohneUstId = bef?.kat === 'O';
   const seller = gut ? partner : firma;
   const buyer = gut ? firma : partner;
   const sums = summen(b.positionen);
@@ -271,7 +280,7 @@ export function erzeugeXml(b, ctx = {}) {
       <ram:ApplicableTradeTax><ram:CalculatedAmount>${a2(s.betrag)}</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>${grund ? `<ram:ExemptionReason>${x(grund)}</ram:ExemptionReason>` : ''}<ram:BasisAmount>${a2(s.basis)}</ram:BasisAmount><ram:CategoryCode>${kat}</ram:CategoryCode>${bef ? `<ram:ExemptionReasonCode>${bef.code}</ram:ExemptionReasonCode>` : ''}<ram:RateApplicablePercent>${a2(s.satz)}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`;
   }).join('');
   // Lieferanschrift: bei steuerfreien Auslandslieferungen Pflicht (BR-IC-12)
-  const shipTo = bef ? `<ram:ShipToTradeParty><ram:Name>${x(partner.name)}</ram:Name><ram:PostalTradeAddress>`
+  const shipTo = bef && bef.kat !== 'O' ? `<ram:ShipToTradeParty><ram:Name>${x(partner.name)}</ram:Name><ram:PostalTradeAddress>`
     + (partner.plz ? `<ram:PostcodeCode>${x(partner.plz)}</ram:PostcodeCode>` : '')
     + (partner.strasse ? `<ram:LineOne>${x(partner.strasse)}</ram:LineOne>` : '')
     + (partner.ort ? `<ram:CityName>${x(partner.ort)}</ram:CityName>` : '')
@@ -299,8 +308,8 @@ export function erzeugeXml(b, ctx = {}) {
   <rsm:SupplyChainTradeTransaction>${lines}
     <ram:ApplicableHeaderTradeAgreement>
       <ram:BuyerReference>${x(ctx.kontrakt?.nummer || b.nummer)}</ram:BuyerReference>
-      ${parteiXml('SellerTradeParty', seller, gut ? { id: partnerNr(partner) } : { kontakt: FIRMA_ANSPRECHPARTNER })}
-      ${parteiXml('BuyerTradeParty', buyer, gut ? { kontakt: FIRMA_ANSPRECHPARTNER } : { id: partnerNr(partner) })}
+      ${parteiXml('SellerTradeParty', seller, gut ? { id: partnerNr(partner), ohneUstId } : { kontakt: FIRMA_ANSPRECHPARTNER, ohneUstId })}
+      ${parteiXml('BuyerTradeParty', buyer, gut ? { kontakt: FIRMA_ANSPRECHPARTNER, ohneUstId } : { id: partnerNr(partner), ohneUstId })}
       ${ctx.kontrakt?.nummer ? `<ram:ContractReferencedDocument><ram:IssuerAssignedID>${x(ctx.kontrakt.nummer)}</ram:IssuerAssignedID></ram:ContractReferencedDocument>` : ''}
     </ram:ApplicableHeaderTradeAgreement>
     <ram:ApplicableHeaderTradeDelivery>

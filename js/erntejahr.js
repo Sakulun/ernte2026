@@ -1,5 +1,5 @@
-import { state } from './state.js?v=187';
-import { db, sb } from './db.js?v=187';
+import { state } from './state.js?v=188';
+import { db, sb } from './db.js?v=188';
 
 let _erntejahrStep = 0;
 
