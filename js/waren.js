@@ -1,8 +1,8 @@
-import { state } from './state.js?v=186';
-import { db } from './db.js?v=186';
-import { showToast, escapeHtml, getFeld, getUser, netto, kontaktAnschriftZeile } from './helpers.js?v=186';
-import { getSiloBestand, getSiloKultur, lagerLabel, alleLagerOrte } from './silo.js?v=186';
-import { parseGewicht, fmtGewicht } from './abfahrer.js?v=186';
+import { state } from './state.js?v=187';
+import { db } from './db.js?v=187';
+import { showToast, escapeHtml, getFeld, getUser, netto, kontaktAnschriftZeile } from './helpers.js?v=187';
+import { getSiloBestand, getSiloKultur, lagerLabel, alleLagerOrte } from './silo.js?v=187';
+import { parseGewicht, fmtGewicht } from './abfahrer.js?v=187';
 
 export function warenausgangsDialog(preGewichtKg) {
   const silosAlle = state.silos.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));

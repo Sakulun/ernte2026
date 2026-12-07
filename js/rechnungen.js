@@ -3,17 +3,19 @@
 // Einkaufskontrakte → Gutschriften aus erhaltener Ware (Fuhren mit Einkaufskontrakt).
 // Ablauf: Entwurf → Festschreiben (Nummer, GoBD-Sperre, PDF/A-3 + XML archiviert) → Versand.
 
-import { state } from './state.js?v=186';
-import { db } from './db.js?v=186';
-import { showToast, escapeHtml } from './helpers.js?v=186';
-import { FIRMA_NAME_RECHNUNG as FIRMA_NAME } from './config.js?v=186';
+import { state } from './state.js?v=187';
+import { db } from './db.js?v=187';
+import { showToast, escapeHtml } from './helpers.js?v=187';
+import { FIRMA_NAME_RECHNUNG as FIRMA_NAME } from './config.js?v=187';
 import { r2, r3, eur, num, datumDE, isoDatum, pos, summen, regelnAnwenden, partnerSnapshot,
          pruefeBeleg, erzeugePdf, downloadBytes, oeffneBytes, QUALI_FELDER, REGEL_ARTEN,
-         EINHEITEN, UST_SAETZE, STEUERFAELLE, steuerfallVorschlag, istSteuerfrei } from './erechnung.js?v=186';
+         EINHEITEN, UST_SAETZE, STEUERFAELLE, steuerfallVorschlag, istSteuerfrei } from './erechnung.js?v=187';
 
-let _view = 'offen';            // 'offen' | 'belege' | 'regeln'
+let _view = 'offen';            // 'offen' | 'belege' | 'artikel' | 'regeln'
 let _belege = [];
 let _regeln = [];
+let _artikel = [];              // Artikelstamm Rechnungsbereich (Tabelle rechnungsartikel)
+let _artFilter = { q: '', gruppe: '', inaktive: false };
 let _geladen = false;
 let _filter = { art: '', status: '', q: '' };
 let _ed = null;                 // offener Beleg-Editor
@@ -35,7 +37,8 @@ const belegTitel = b => b.storno_von_id ? (b.art === 'gutschrift' ? 'Storno-Guts
 // ─── Daten ─────────────────────────────────────────────────────────────────
 async function laden() {
   try {
-    [_belege, _regeln] = await Promise.all([db.getBelege(), db.getAbzugsregeln()]);
+    [_belege, _regeln, _artikel] = await Promise.all([db.getBelege(), db.getAbzugsregeln(),
+      db.getRechnungsartikel().catch(err => { console.warn('rechnungsartikel:', err); return []; })]);
     _geladen = true;
   } catch(err) {
     console.error(err);
@@ -108,12 +111,13 @@ export async function renderRechnungen() {
   const unversendet = _belege.filter(b => b.status === 'festgeschrieben').length;
   let html = `
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
-      ${tabBtn('offen', 'Abzurechnen')}${tabBtn('belege', `Belege${entwuerfe ? ` · ${entwuerfe} Entwurf${entwuerfe > 1 ? 'e' : ''}` : ''}`)}${tabBtn('regeln', 'Abzugsregeln')}
+      ${tabBtn('offen', 'Abzurechnen')}${tabBtn('belege', `Belege${entwuerfe ? ` · ${entwuerfe} Entwurf${entwuerfe > 1 ? 'e' : ''}` : ''}`)}${tabBtn('artikel', 'Artikelstamm')}${tabBtn('regeln', 'Abzugsregeln')}
       <div style="flex:1"></div>
       <button class="btn btn-sm btn-outline" onclick="rechnungFreiDialog()">+ Freier Beleg</button>
     </div>`;
   if(_view === 'offen') html += offenHTML();
   else if(_view === 'belege') html += belegeHTML(unversendet);
+  else if(_view === 'artikel') html += artikelHTML();
   else html += regelnHTML();
   el.innerHTML = html;
 }
@@ -215,6 +219,111 @@ export function belegFilter(feld, wert) {
   _filter[feld] = wert;
   renderRechnungen();
   if(feld === 'q') { const i = document.getElementById('beleg-suche'); if(i) { i.focus(); i.setSelectionRange(wert.length, wert.length); } }
+}
+
+// ─── Artikelstamm (Leistungen, Erntegut, Saatgut, Betriebsmittel) ─────────
+const ART_FUER = { rechnung: 'Rechnung', gutschrift: 'Gutschrift', beide: 'Rechnung & Gutschrift' };
+const artGruppen = () => [...new Set(_artikel.map(a => a.gruppe))];
+const artPasst = (a, art) => a.aktiv && (a.art === 'beide' || a.art === art);
+const artGruppiert = liste => { const m = new Map(); liste.forEach(a => { if(!m.has(a.gruppe)) m.set(a.gruppe, []); m.get(a.gruppe).push(a); }); return m; };
+
+function artikelHTML() {
+  const q = _artFilter.q.toLowerCase();
+  const liste = _artikel.filter(a => (_artFilter.inaktive || a.aktiv) && (!_artFilter.gruppe || a.gruppe === _artFilter.gruppe)
+    && (!q || [a.nummer, a.bezeichnung, a.gruppe, a.bemerkung].filter(Boolean).join(' ').toLowerCase().includes(q)));
+  const th = (t, r) => `<th style="padding:6px 8px;text-align:${r ? 'right' : 'left'};font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text3);white-space:nowrap">${t}</th>`;
+  const zeile = a => `<tr style="border-top:1px solid var(--color-border);${a.aktiv ? '' : 'opacity:.45'}">
+      <td style="padding:6px 8px;font-family:var(--font-mono, monospace);white-space:nowrap">${e(a.nummer)}</td>
+      <td style="padding:6px 8px"><b style="color:var(--text)">${e(a.bezeichnung)}</b>${a.bio ? ' <span style="font-size:10px;color:var(--green2, #6b8f4e);font-weight:700">BIO</span>' : ''}
+        ${a.bemerkung ? `<div style="font-size:10px;color:var(--text3)">${e(a.bemerkung)}</div>` : ''}</td>
+      <td style="padding:6px 8px;white-space:nowrap">${EINHEITEN[a.einheit] || e(a.einheit)}</td>
+      <td style="padding:6px 8px;text-align:right;white-space:nowrap">${Number(a.preis) ? num(a.preis, 2, 4) + ' €' : '<span style="color:var(--text3)">frei</span>'}</td>
+      <td style="padding:6px 8px;text-align:right;white-space:nowrap">${num(a.ust_satz, 0, 1)} %</td>
+      <td style="padding:6px 8px;font-size:11px;color:var(--text2);white-space:nowrap">${ART_FUER[a.art]}</td>
+      <td style="padding:6px 8px;white-space:nowrap;text-align:right">
+        <button class="btn btn-sm btn-outline" onclick="rArtikelDialog(${a.id})" title="Bearbeiten">✏</button>
+        <button class="btn btn-sm btn-outline" style="color:${a.aktiv ? 'var(--red)' : 'var(--green)'}" onclick="rArtikelToggle(${a.id})">${a.aktiv ? 'Deaktivieren' : 'Aktivieren'}</button>
+      </td>
+    </tr>`;
+  let tab = '';
+  for(const [g, arr] of artGruppiert(liste)) {
+    tab += `<tr><td colspan="7" style="padding:12px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--gold)">${e(g)} (${arr.length})</td></tr>` + arr.map(zeile).join('');
+  }
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <input id="rart-suche" type="search" placeholder="Nr., Bezeichnung…" value="${e(_artFilter.q)}" oninput="rArtikelFilter('q',this.value)" style="flex:1;min-width:160px;font-size:12px;padding:6px 8px">
+      <select onchange="rArtikelFilter('gruppe',this.value)" style="font-size:12px;padding:6px 8px"><option value="">Alle Gruppen</option>${artGruppen().map(g => `<option${_artFilter.gruppe === g ? ' selected' : ''}>${e(g)}</option>`).join('')}</select>
+      <label style="font-size:12px;color:var(--text2);display:flex;gap:4px;align-items:center"><input type="checkbox" ${_artFilter.inaktive ? 'checked' : ''} onchange="rArtikelFilter('inaktive',this.checked)"> inaktive zeigen</label>
+      <button class="btn btn-primary btn-sm" onclick="rArtikelDialog()">+ Neuer Artikel</button>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Standardpreise und Steuersätze für Rechnungen und Gutschriften ohne Kontrakt („+ Freier Beleg“). Im Beleg können Menge und Preis je Position angepasst werden.</div>
+    ${liste.length ? `<div class="card" style="overflow-x:auto;padding:4px 8px"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr>${th('Nr.')}${th('Bezeichnung')}${th('Einheit')}${th('Preis', 1)}${th('USt', 1)}${th('für')}${th('')}</tr></thead><tbody>${tab}</tbody></table></div>`
+      : `<div class="empty-state">${_artikel.length ? 'Keine Artikel gefunden.' : 'Noch keine Artikel angelegt.'}</div>`}`;
+}
+export function rArtikelFilter(feld, wert) {
+  _artFilter[feld] = wert;
+  renderRechnungen();
+  if(feld === 'q') { const i = document.getElementById('rart-suche'); if(i) { i.focus(); i.setSelectionRange(wert.length, wert.length); } }
+}
+export function rArtikelDialog(id) {
+  const a = id ? _artikel.find(x => x.id === id) : { nummer: '', bezeichnung: '', gruppe: _artFilter.gruppe || '', einheit: 'HAR', preis: 0, ust_satz: 19, art: 'rechnung', bio: false, bemerkung: '', sort: (Math.max(0, ..._artikel.map(x => x.sort || 0)) + 1) };
+  const opt = (obj, v) => Object.entries(obj).map(([k, l]) => `<option value="${k}"${String(v) === String(k) ? ' selected' : ''}>${l}</option>`).join('');
+  const m = document.createElement('div');
+  m.id = 'rart-modal';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9600;display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto';
+  m.innerHTML = `<div style="background:var(--card);border:1px solid var(--border2);border-radius:var(--radius);padding:24px;width:100%;max-width:500px;box-shadow:var(--shadow)">
+    <div style="font-family:var(--serif);font-size:18px;font-weight:700;color:var(--text);margin-bottom:16px">${id ? 'Artikel bearbeiten' : 'Neuer Artikel'}</div>
+    <div style="display:grid;grid-template-columns:110px 1fr;gap:10px">
+      <div class="form-group"><label>Nr. *</label><input type="text" id="ra-nummer" value="${e(a.nummer)}" placeholder="z. B. H08"></div>
+      <div class="form-group"><label>Bezeichnung (auf dem Beleg) *</label><input type="text" id="ra-bez" value="${e(a.bezeichnung)}"></div>
+    </div>
+    <div class="form-group"><label>Gruppe *</label><input type="text" id="ra-gruppe" list="ra-gruppen" value="${e(a.gruppe)}"><datalist id="ra-gruppen">${artGruppen().map(g => `<option value="${e(g)}">`).join('')}</datalist></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div class="form-group"><label>Einheit</label><select id="ra-einheit">${opt(EINHEITEN, a.einheit)}</select></div>
+      <div class="form-group"><label>Preis € (netto)</label><input type="number" step="0.0001" min="0" id="ra-preis" value="${a.preis ?? 0}"></div>
+      <div class="form-group"><label>USt</label><select id="ra-ust">${UST_SAETZE.filter(u => u !== 7.8).map(u => `<option value="${u}"${Number(a.ust_satz) === u ? ' selected' : ''}>${num(u, 0, 1)} %</option>`).join('')}</select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:10px;align-items:end">
+      <div class="form-group"><label>Verwendbar für</label><select id="ra-art">${opt(ART_FUER, a.art)}</select></div>
+      <div class="form-group"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ra-bio" ${a.bio ? 'checked' : ''}> Bio</label></div>
+      <div class="form-group"><label>Sortierung</label><input type="number" step="1" id="ra-sort" value="${a.sort ?? 0}"></div>
+    </div>
+    <div class="form-group"><label>Bemerkung (intern)</label><input type="text" id="ra-bem" value="${e(a.bemerkung || '')}"></div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Bei Gutschriften an Pauschalierer (§ 24 UStG) wird automatisch 7,8 % verwendet.</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-primary" style="flex:1" onclick="rArtikelSpeichern(${id || 'null'})">${id ? 'Speichern' : 'Anlegen'}</button>
+      ${id ? `<button class="btn btn-outline" style="color:var(--red)" onclick="rArtikelLoeschen(${id})">Löschen</button>` : ''}
+      <button class="btn btn-outline" onclick="document.getElementById('rart-modal').remove()">Abbrechen</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+}
+export async function rArtikelSpeichern(id) {
+  const g = i => document.getElementById(i)?.value;
+  const a = { id, nummer: (g('ra-nummer') || '').trim(), bezeichnung: (g('ra-bez') || '').trim(), gruppe: (g('ra-gruppe') || '').trim(),
+    einheit: g('ra-einheit'), preis: Math.max(0, zahl(g('ra-preis')) ?? 0), ust_satz: zahl(g('ra-ust')) ?? 19, art: g('ra-art'),
+    bio: !!document.getElementById('ra-bio')?.checked, bemerkung: (g('ra-bem') || '').trim(), sort: parseInt(g('ra-sort')) || 0,
+    aktiv: id ? _artikel.find(x => x.id === id)?.aktiv !== false : true };
+  if(!a.nummer || !a.bezeichnung || !a.gruppe) { showToast('⚠ Nr., Bezeichnung und Gruppe erforderlich', 'error'); return; }
+  if(_artikel.some(x => x.nummer.toLowerCase() === a.nummer.toLowerCase() && x.id !== id)) { showToast('⚠ Artikelnummer bereits vergeben', 'error'); return; }
+  try {
+    await db.saveRechnungsartikel(a);
+    _artikel = await db.getRechnungsartikel();
+    document.getElementById('rart-modal')?.remove();
+    showToast('✓ Artikel gespeichert');
+    renderRechnungen();
+  } catch(err) { showToast('⚠ ' + err.message, 'error'); }
+}
+export async function rArtikelToggle(id) {
+  const a = _artikel.find(x => x.id === id); if(!a) return;
+  try { await db.saveRechnungsartikel({ ...a, aktiv: !a.aktiv }); a.aktiv = !a.aktiv; renderRechnungen(); }
+  catch(err) { showToast('⚠ ' + err.message, 'error'); }
+}
+export async function rArtikelLoeschen(id) {
+  const a = _artikel.find(x => x.id === id); if(!a) return;
+  if(!confirm(`Artikel „${a.nummer} ${a.bezeichnung}“ löschen? Bestehende Belege bleiben unverändert.\n\nTipp: „Deaktivieren“ blendet ihn nur aus.`)) return;
+  try { await db.deleteRechnungsartikel(id); _artikel = _artikel.filter(x => x.id !== id); document.getElementById('rart-modal')?.remove(); renderRechnungen(); }
+  catch(err) { showToast('⚠ ' + err.message, 'error'); }
 }
 
 // ─── Abzugsregeln ──────────────────────────────────────────────────────────
@@ -346,7 +455,7 @@ export function rechnungFreiStart() {
   const kontakt = kontaktVon(kontaktId);
   _ed = { id: null, art, kontaktId, kontraktId: null, datum: isoDatum(new Date()), steuerfall: steuerfallVorschlag(kontakt),
     zahlungszielTage: kontakt?.zahlungsziel_tage ?? 14, bemerkung: '', lief: [], deaktiviert: new Set(),
-    freie: [{ bezeichnung: '', beschreibung: '', vorz: '+', menge: 1, einheit: 'C62', preis: 0, ust_satz: art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24' ? 7.8 : 19 }] };
+    freie: _artikel.some(a => artPasst(a, art)) ? [] : [{ bezeichnung: '', beschreibung: '', vorz: '+', menge: 1, einheit: 'C62', preis: 0, ust_satz: art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24' ? 7.8 : 19 }] };
   editorRender();
 }
 
@@ -378,7 +487,7 @@ export function belegOeffnen(id) {
   _ed = { id: b.id, art: b.art, kontaktId: b.kontakt_id, kontraktId: b.kontrakt_id, datum: isoDatum(new Date()),
     steuerfall: b.art === 'rechnung' && STEUERFAELLE[b.ust_modus] ? b.ust_modus : steuerfallVorschlag(kontakt),
     zahlungszielTage: b.zahlungsziel_tage ?? 14, bemerkung: b.bemerkung || '', lief, deaktiviert: new Set(),
-    freie: b.positionen.filter(p => p.typ === 'frei').map(p => ({ bezeichnung: p.bezeichnung, beschreibung: p.beschreibung,
+    freie: b.positionen.filter(p => p.typ === 'frei').map(p => ({ artikel_nr: p.artikel_nr, bezeichnung: p.bezeichnung, beschreibung: p.beschreibung,
       vorz: p.menge < 0 ? '-' : '+', menge: Math.abs(p.menge), einheit: p.einheit, preis: p.preis, ust_satz: p.ust_satz })) };
   // Regeln, die im Entwurf keine Zeile hatten, aber jetzt eine erzeugen würden → als abgewählt übernehmen
   const vorhanden = new Set(b.positionen.filter(p => p.typ === 'regel').map(p => p.regel_id));
@@ -415,7 +524,7 @@ function regelPositionen() {
     kontaktId: _ed.kontaktId, deaktiviert: _ed.deaktiviert });
 }
 function freiePositionen() {
-  return _ed.freie.filter(f => (f.bezeichnung || '').trim() || Number(f.preis)).map(f => pos({ typ: 'frei',
+  return _ed.freie.filter(f => (f.bezeichnung || '').trim() || Number(f.preis)).map(f => pos({ typ: 'frei', artikel_nr: f.artikel_nr,
     bezeichnung: f.bezeichnung, beschreibung: f.beschreibung, menge: (f.vorz === '-' ? -1 : 1) * Math.abs(Number(f.menge) || 0),
     einheit: f.einheit, preis: f.preis, ust_satz: f.ust_satz }));
 }
@@ -458,8 +567,12 @@ function editorRender() {
       <td id="ed-lb-${i}" style="padding:5px 6px;text-align:right;font-weight:600;white-space:nowrap">${l.gewaehlt ? eur(r2(r3(l.menge_t) * l.preis)) : '–'}</td>
     </tr>`).join('');
 
+  const passend = _artikel.filter(a => artPasst(a, _ed.art));
+  const artOpts = passend.length ? [...artGruppiert(passend)].map(([g, arr]) => `<optgroup label="${e(g)}">${arr.map(a => `<option value="${a.id}">${e(a.nummer)} · ${e(a.bezeichnung)}${Number(a.preis) ? ' · ' + num(a.preis, 2, 4) + ' €/' + (EINHEITEN[a.einheit] || a.einheit) : ''}</option>`).join('')}</optgroup>`).join('') : '';
+  const gruppenOpts = [...artGruppiert(passend)].map(([g, arr]) => `<option value="${e(g)}">${e(g)} (${arr.length})</option>`).join('');
   const freieRows = _ed.freie.map((f, i) => `<tr style="border-top:1px solid var(--color-border)">
-      <td style="padding:5px 6px"><input type="text" value="${e(f.bezeichnung)}" placeholder="Bezeichnung" onchange="edFreiFeld(${i},'bezeichnung',this.value)" style="${inpS};width:100%;min-width:140px">
+      <td style="padding:5px 6px">${artOpts ? `<select onchange="edFreiArtikel(${i},this.value)" style="${inpS};width:100%;margin-bottom:3px;font-size:11px;color:var(--text2)"><option value="">${f.artikel_nr ? 'Art.-Nr. ' + e(f.artikel_nr) + ' – ändern…' : 'aus Artikelstamm wählen…'}</option>${artOpts}</select>` : ''}
+        <input type="text" value="${e(f.bezeichnung)}" placeholder="Bezeichnung" onchange="edFreiFeld(${i},'bezeichnung',this.value)" style="${inpS};width:100%;min-width:140px">
         <input type="text" value="${e(f.beschreibung)}" placeholder="Zusatztext (optional)" onchange="edFreiFeld(${i},'beschreibung',this.value)" style="${inpS};width:100%;margin-top:3px;font-size:11px"></td>
       <td style="padding:5px 6px"><select onchange="edFreiFeld(${i},'vorz',this.value)" style="${inpS}"><option value="+"${f.vorz !== '-' ? ' selected' : ''}>+ Zuschlag</option><option value="-"${f.vorz === '-' ? ' selected' : ''}>− Abzug</option></select></td>
       <td style="padding:5px 6px"><input type="number" step="0.001" min="0" value="${f.menge}" onchange="edFreiFeld(${i},'menge',this.value)" style="${inpS};width:80px"></td>
@@ -500,7 +613,11 @@ function editorRender() {
     ${_ed.freie.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
       <thead><tr>${th('Bezeichnung')}${th('Art')}${th('Menge')}${th('Einheit')}${th('Preis €')}${th('USt')}${th('Betrag', 1)}${th('')}</tr></thead>
       <tbody>${freieRows}</tbody></table></div>` : ''}
-    <button class="btn btn-sm btn-outline" style="margin-top:6px" onclick="edFreiNeu()">+ Position (z. B. Fracht, Lagergeld, Abzug)</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+      ${artOpts ? `<select onchange="edArtikelEinfuegen(this.value);this.value=''" style="${inpS};max-width:300px"><option value="">+ Artikel einfügen…</option>${artOpts}</select>
+      <select onchange="edGruppeEinfuegen(this.value);this.value=''" style="${inpS};max-width:300px"><option value="">+ ganze Gruppe einfügen…</option>${gruppenOpts}</select>` : ''}
+      <button class="btn btn-sm btn-outline" onclick="edFreiNeu()">+ freie Position (z. B. Fracht, Lagergeld, Abzug)</button>
+    </div>
 
     <div style="display:grid;grid-template-columns:1fr minmax(260px,340px);gap:18px;margin-top:16px;align-items:start">
       <div class="form-group" style="margin:0"><label>Bemerkung auf dem Beleg (optional)</label>
@@ -596,6 +713,31 @@ export function edFreiFeld(i, feld, val) {
   const f = _ed?.freie[i]; if(!f) return;
   f[feld] = ['menge', 'preis', 'ust_satz'].includes(feld) ? Math.max(0, zahl(val) ?? 0) : val;
   edAktualisieren();
+}
+function artikelZeile(a) {
+  const kontakt = edKontext().kontakt;
+  const ust = _ed.art === 'gutschrift' && kontakt?.ust_modus === 'pauschal24' ? 7.8 : Number(a.ust_satz);
+  return { artikel_nr: a.nummer, bezeichnung: a.bezeichnung, beschreibung: '', vorz: '+', menge: 0, einheit: a.einheit, preis: Number(a.preis) || 0, ust_satz: ust };
+}
+export function edFreiArtikel(i, id) {
+  const f = _ed?.freie[i]; const a = _artikel.find(x => x.id === parseInt(id));
+  if(!f || !a) return;
+  _ed.freie[i] = { ...artikelZeile(a), beschreibung: f.beschreibung, vorz: f.vorz, menge: f.menge || 0 };
+  editorRender();
+}
+export function edArtikelEinfuegen(id) {
+  const a = _artikel.find(x => x.id === parseInt(id));
+  if(!_ed || !a) return;
+  _ed.freie.push(artikelZeile(a));
+  editorRender();
+}
+export function edGruppeEinfuegen(gruppe) {
+  if(!_ed || !gruppe) return;
+  const arr = _artikel.filter(a => artPasst(a, _ed.art) && a.gruppe === gruppe);
+  const da = new Set(_ed.freie.map(f => f.artikel_nr).filter(Boolean));
+  arr.filter(a => !da.has(a.nummer)).forEach(a => _ed.freie.push(artikelZeile(a)));
+  editorRender();
+  showToast(`${arr.length} Positionen – Mengen eintragen, nicht benötigte mit ✕ entfernen`);
 }
 export function edFreiLoeschen(i) { if(!_ed) return; _ed.freie.splice(i, 1); editorRender(); }
 export function edSchliessen() { document.getElementById('beleg-editor')?.remove(); _ed = null; }
@@ -802,4 +944,6 @@ export const RECHNUNGEN_WINDOW = {
   edFeld, edSteuerfall, edLiefToggle, edLiefAlle, edLiefFeld, edQuali, edRegelToggle, edFreiNeu, edFreiFeld, edFreiLoeschen,
   edSchliessen, edVorschau, edSpeichern, edFestschreiben,
   regelDialog, regelArtWechsel, regelSpeichern, regelToggle, regelLoeschen,
+  rArtikelFilter, rArtikelDialog, rArtikelSpeichern, rArtikelToggle, rArtikelLoeschen,
+  edFreiArtikel, edArtikelEinfuegen, edGruppeEinfuegen,
 };

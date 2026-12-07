@@ -1,6 +1,6 @@
-import { state } from './state.js?v=186';
-import { db } from './db.js?v=186';
-import { showToast } from './helpers.js?v=186';
+import { state } from './state.js?v=187';
+import { db } from './db.js?v=187';
+import { showToast } from './helpers.js?v=187';
 
 // ── Waage per Bildschirm ablesen (OCR im Browser) ────────────────────────────
 // Der Waagen-PC zeigt das Gewicht im Bitzer-Fenster ("0,00 t"). Statt einer

@@ -1,5 +1,5 @@
-import { SB_URL, SB_KEY } from './config.js?v=186';
-import { fahrerLabel } from './rechte.js?v=186';
+import { SB_URL, SB_KEY } from './config.js?v=187';
+import { fahrerLabel } from './rechte.js?v=187';
 
 export let sb = null;
 export function getSb() { return sb; }
@@ -610,6 +610,23 @@ export const db = {
   },
   async deleteAbzugsregel(id) {
     const { error } = await sb.from('abzugsregeln').delete().eq('id', id);
+    if(error) throw error;
+  },
+  // Artikelstamm Rechnungsbereich (Leistungen, Erntegut, Saatgut, Betriebsmittel)
+  async getRechnungsartikel() {
+    const { data, error } = await sb.from('rechnungsartikel').select('*').order('sort').order('nummer');
+    if(error) throw error; return data || [];
+  },
+  async saveRechnungsartikel(a) {
+    const row = { nummer: a.nummer, bezeichnung: a.bezeichnung, gruppe: a.gruppe, einheit: a.einheit || 'C62',
+      preis: a.preis ?? 0, ust_satz: a.ust_satz ?? 19, art: a.art || 'beide', bio: !!a.bio,
+      bemerkung: a.bemerkung || null, aktiv: a.aktiv !== false, sort: a.sort ?? 0 };
+    const { data, error } = a.id ? await sb.from('rechnungsartikel').update(row).eq('id', a.id).select().single()
+                                 : await sb.from('rechnungsartikel').insert(row).select().single();
+    if(error) throw error; return data;
+  },
+  async deleteRechnungsartikel(id) {
+    const { error } = await sb.from('rechnungsartikel').delete().eq('id', id);
     if(error) throw error;
   },
   async getGPS() {

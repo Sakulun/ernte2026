@@ -1,12 +1,12 @@
-import { state } from './state.js?v=186';
-import { db } from './db.js?v=186';
-import { getFeld, getUser, netto, kg2t, fmtDate, fmtTime, showToast, escapeHtml, sorteBadge, abfahrerName } from './helpers.js?v=186';
-import { hatRecht, istVerwaltung } from './rechte.js?v=186';
-import { getFruchtFarbe } from './frucht.js?v=186';
-import { alleLagerOrte, lagerLabel } from './silo.js?v=186';
-import { exportFuhrenCSV, exportFuhrenExcel } from './export.js?v=186';
-import { isBioFuhre, bioBadge } from './bio.js?v=186';
-import { getQualitaetsfelder, feuchteZuHoch } from './quality.js?v=186';
+import { state } from './state.js?v=187';
+import { db } from './db.js?v=187';
+import { getFeld, getUser, netto, kg2t, fmtDate, fmtTime, showToast, escapeHtml, sorteBadge, abfahrerName } from './helpers.js?v=187';
+import { hatRecht, istVerwaltung } from './rechte.js?v=187';
+import { getFruchtFarbe } from './frucht.js?v=187';
+import { alleLagerOrte, lagerLabel } from './silo.js?v=187';
+import { exportFuhrenCSV, exportFuhrenExcel } from './export.js?v=187';
+import { isBioFuhre, bioBadge } from './bio.js?v=187';
+import { getQualitaetsfelder, feuchteZuHoch } from './quality.js?v=187';
 
 let _editOpenId = null;
 // Abfahrer-Verkaufslieferungen ein-/ausklappbar (Standard eingeklappt, damit man

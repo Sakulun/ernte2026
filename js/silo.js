@@ -1,9 +1,9 @@
-import { state } from './state.js?v=186';
-import { db } from './db.js?v=186';
-import { getFeld, netto, showToast, escapeHtml, sorteBadge, siloZyklusFuhren } from './helpers.js?v=186';
-import { getFruchtFarbe } from './frucht.js?v=186';
-import { feuchteZuHoch } from './quality.js?v=186';
-import { isBioFuhre, getSiloBioStatus, bioBadge } from './bio.js?v=186';
+import { state } from './state.js?v=187';
+import { db } from './db.js?v=187';
+import { getFeld, netto, showToast, escapeHtml, sorteBadge, siloZyklusFuhren } from './helpers.js?v=187';
+import { getFruchtFarbe } from './frucht.js?v=187';
+import { feuchteZuHoch } from './quality.js?v=187';
+import { isBioFuhre, getSiloBioStatus, bioBadge } from './bio.js?v=187';
 
 let _activeSiloId = null;
 let _siloView = 'B';

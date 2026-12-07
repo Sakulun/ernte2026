@@ -1,5 +1,5 @@
-import { state } from './state.js?v=186';
-import { ansichtenVon } from './rechte.js?v=186';
+import { state } from './state.js?v=187';
+import { ansichtenVon } from './rechte.js?v=187';
 
 export function renderMain() {
   const ansichten = ansichtenVon(state.currentUser);

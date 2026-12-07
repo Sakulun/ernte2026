@@ -12,7 +12,7 @@
 import { FIRMA_NAME_RECHNUNG as FIRMA_NAME, FIRMA_GF_NAME, FIRMA_REGISTER, FIRMA_STRASSE, FIRMA_PLZ,
          FIRMA_ORT, FIRMA_LAND, FIRMA_TEL, FIRMA_EMAIL, FIRMA_ANSPRECHPARTNER, FIRMA_USTID_ROH,
          FIRMA_STNR_ROH, FIRMA_IBAN_ROH, FIRMA_BIC_ROH, FIRMA_BANK_NAME, FIRMA_OEKO_KONTROLLSTELLE,
-         RECHNUNG_LOGO } from './config.js?v=186';
+         RECHNUNG_LOGO } from './config.js?v=187';
 
 // ─── Steuerfälle ───────────────────────────────────────────────────────────
 // belege.ust_modus: Rechnungen 'regel' | 'ig' (innergemeinschaftl. Lieferung) | 'ausfuhr' (Drittland);
@@ -51,7 +51,7 @@ export const datumDE = d => d ? new Date(String(d).length <= 10 ? d + 'T12:00:00
 export const isoDatum = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
 const d102 = iso => String(iso).slice(0, 10).replace(/-/g, '');
 
-export const EINHEITEN = { TNE: 't', KGM: 'kg', C62: 'Stk.', LS: 'pausch.' };
+export const EINHEITEN = { TNE: 't', DTN: 'dt', KGM: 'kg', HAR: 'ha', LTR: 'l', MTQ: 'm³', C62: 'Stk.', LS: 'pausch.' };
 export const UST_SAETZE = [7, 19, 7.8, 0];
 
 export const QUALI_FELDER = {
@@ -130,7 +130,8 @@ export function pos(p) {
     regel_id: p.regel_id ?? null, bezeichnung: String(p.bezeichnung || '').trim() || 'Position',
     beschreibung: p.beschreibung || '', datum: p.datum || null, menge: r4(menge),
     einheit: p.einheit || 'TNE', preis: r4(preis), ust_satz: Number(p.ust_satz ?? 7),
-    betrag: r2(r4(menge) * r4(preis)), quali: p.quali || undefined, ls: p.ls || undefined };
+    betrag: r2(r4(menge) * r4(preis)), quali: p.quali || undefined, ls: p.ls || undefined,
+    artikel_nr: p.artikel_nr || undefined };
 }
 // Lieferscheinnummern eines Belegs (für Kopfzeile "Kontrakt: … || Lieferschein: …")
 export function belegLieferscheine(b) {
@@ -178,6 +179,8 @@ export function pruefeBeleg(b) {
   if(!b.positionen?.length) fehler.push('Keine Positionen.');
   if(b.positionen?.some(x => !(Number(x.preis) >= 0))) fehler.push('Preise dürfen nicht negativ sein.');
   if(b.positionen?.some(x => x.typ === 'lieferung' && !(Number(x.preis) > 0))) hinweise.push('Mindestens eine Lieferung hat keinen Preis.');
+  if(b.positionen?.some(x => x.typ === 'frei' && !Number(x.menge))) hinweise.push('Mindestens eine Position hat die Menge 0 – bitte Menge eintragen oder Position entfernen.');
+  if(b.positionen?.some(x => x.typ === 'frei' && Number(x.menge) && !Number(x.preis))) hinweise.push('Mindestens eine Position hat keinen Preis.');
   if(b.art === 'rechnung' && b.ust_modus === 'ig') {
     if(!p.ust_id) fehler.push('Innergemeinschaftliche Lieferung: USt-IdNr. des Kunden ist Pflicht (§ 14a Abs. 3 UStG) – bitte im Kontakt ergänzen.');
     if(!EU_LAENDER.includes(p.land)) fehler.push('Innergemeinschaftliche Lieferung nur an Kunden in einem anderen EU-Land.');
